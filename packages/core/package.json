@@ -4,7 +4,9 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./system-run": "./src/system-run.ts",
+    "./strict-json": "./src/strict-json.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",

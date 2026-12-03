@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -263,6 +263,33 @@ describe("Exact matching native persistence [T3; authored]",{concurrency:false,t
     assert.equal((await service.listScenarios(active().scope.workspaceId)).evalSets.some(s=>s.id===old.evalSet.setId),false);
     const row=origin.sets[0],stored=(await inspector.query("select contract from eval_set_versions where id=$1",[row.storage.versionId])).rows[0].contract;
     await corruptJson("eval_set_versions","contract",row.storage.versionId,{...stored,schemaVersion:"corrupt"},async()=>{assert.equal((await service.listScenarios(active().scope.workspaceId)).evalSets.length,0);await assert.rejects(readSet(row),status(409));});
+  });
+
+  test("XM-PG21 pinned benchmark imports replay beside private matching and engine sets", async () => {
+    const { prepareBenchmarkImport } = await import("../../packages/core/src/benchmarks.ts");
+    const { ENGINE_SET_PREFIX } = await import("../../packages/db/src/engine-run-profile.ts");
+    const { workspaceId } = active().scope;
+    await overlapping();
+    const engineSet = `${ENGINE_SET_PREFIX}${randomUUID()}`;
+    await inspector.query("insert into eval_sets(id,workspace_id,name) values($1,$2,$3)", [engineSet, workspaceId, "Private engine set"]);
+    const payload = '{"question":"What is 2+2?","answer":"Reference details.\\n#### 4"}';
+    const input = prepareBenchmarkImport({
+      family: "gsm8k", license: "MIT", sourceName: "authored/integration", version: "fixture-01", payload,
+      sourceSha256: createHash("sha256").update(payload).digest("hex"),
+    });
+    const first = await service.persistBenchmarkImport(workspaceId, input.result, input.source);
+    const beforeReplay = await counts();
+    const replay = await service.persistBenchmarkImport(workspaceId, input.result, input.source);
+    assert.equal(replay.replayed, true);
+    assert.deepEqual(replay.receipt, first.receipt);
+    assert.deepEqual(await counts(), beforeReplay);
+    const inputs = await service.getPinnedBenchmarkInputs(workspaceId, first.receipt.benchmarkVersionId);
+    assert.equal(inputs.datasetVersionId, first.receipt.datasetVersionId);
+    assert.deepEqual(inputs.rows.map(row => row.input), ["What is 2+2?"]);
+    const catalog = await service.listScenarios(workspaceId);
+    assert.deepEqual(catalog.evalSets.map(set => set.id), [first.evalSet.setId]);
+    await assert.rejects(service.persistBenchmarkImport(workspaceId, legacyImport(engineSet)), status(409));
+    assert.deepEqual(await counts(), beforeReplay);
   });
 
   test("XM-PG17 shared contains and exact HTTP execution persists four results from two claims",async()=>{

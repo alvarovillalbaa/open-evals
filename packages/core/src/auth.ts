@@ -41,6 +41,10 @@ const ROLE_RANK: Record<WorkspaceRole, number> = {
   owner: 4
 };
 
+export function isWorkspaceRole(value: unknown): value is WorkspaceRole {
+  return typeof value === "string" && Object.hasOwn(ROLE_RANK, value);
+}
+
 export function canRoleAccess(actual: WorkspaceRole, required: WorkspaceRole): boolean {
   return ROLE_RANK[actual] >= ROLE_RANK[required];
 }

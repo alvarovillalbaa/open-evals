@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import json
 import random
+from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -84,29 +90,156 @@ def capability_report() -> list[Capability]:
         Capability(id="dspy_bootstrap_fewshot", enabled=dspy_available, official_package="dspy", reason="uses official DSPy when installed" if dspy_available else "install optional extra open-evals-optimizers[dspy]"),
         Capability(id="dspy_copro", enabled=dspy_available, official_package="dspy", reason="uses official DSPy when installed" if dspy_available else "install optional extra open-evals-optimizers[dspy]"),
         Capability(id="tpe", enabled=optuna_available, official_package="optuna", reason="uses Optuna TPE when installed" if optuna_available else "install optional extra open-evals-optimizers[search]"),
-        Capability(id="smac", enabled=smac_available, official_package="smac", reason="SMAC is optional and capability-gated" if smac_available else "install SMAC in a compatible deployment image"),
+        Capability(id="smac", enabled=smac_available, official_package="smac", reason="uses official SMAC when installed" if smac_available else "install optional extra open-evals-optimizers[smac]"),
     ]
 
 
-def run_gepa_official(task: OptimizerTask) -> dict[str, Any]:
+def run_gepa_official(
+    task: OptimizerTask,
+    *,
+    evaluate: Callable[[str, dict[str, Any]], tuple[float, str]],
+    propose: Callable[[str, list[dict[str, float | str]]], str],
+    max_proposals: int | None = None,
+) -> dict[str, Any]:
+    """Run GEPA search with a caller-supplied metric and training feedback proposer."""
     if not _has("gepa"):
         raise RuntimeError("gepa_not_installed")
     gepa = importlib.import_module("gepa")
-    if hasattr(gepa, "optimize"):
-        return _coerce_result(
-            gepa.optimize(
-                prompt=task.prompt,
-                train_examples=task.train_examples,
-                validation_examples=task.validation_examples,
-                max_metric_calls=task.max_metric_calls,
-                seed=task.seed,
-            ),
-            "gepa",
-        )
-    if hasattr(gepa, "GEPA"):
-        engine = gepa.GEPA(max_metric_calls=task.max_metric_calls, seed=task.seed)
-        return _coerce_result(engine.optimize(task.prompt, task.train_examples, task.validation_examples), "gepa")
-    raise RuntimeError("gepa_api_unsupported")
+    from gepa.core.adapter import EvaluationBatch
+
+    baseline = task.prompt
+    if not baseline.strip() or len(task.mutable_component_ids) > 1:
+        raise ValueError("GEPA requires prompt text for one editable component")
+    component = task.mutable_component_ids[0] if task.mutable_component_ids else "prompt"
+    if not component.strip():
+        raise ValueError("GEPA component ID must be nonempty")
+    if max_proposals is not None and (type(max_proposals) is not int or max_proposals < 1):
+        raise ValueError("GEPA proposal budget must be a positive integer")
+    train = deepcopy(task.train_examples)
+    validation = deepcopy(task.validation_examples)
+    if not train or not validation:
+        raise ValueError("GEPA requires nonempty training and search validation sets")
+    row_ids = [row.get("id") for row in train + validation]
+    if any(not isinstance(row_id, str) or not row_id.strip() for row_id in row_ids):
+        raise ValueError("GEPA examples require nonempty string IDs")
+    if len(set(row_ids)) != len(row_ids):
+        raise ValueError("GEPA requires unique IDs across training and search validation")
+    if task.max_metric_calls < len(validation):
+        raise ValueError("GEPA metric budget cannot score the validation baseline")
+
+    budget = task.max_metric_calls
+    train_ids = set(row_ids[:len(train)])
+    minibatch_size = min(3, len(train))
+    round_ceiling = 2 * minibatch_size + len(validation)
+    metric_calls = proposal_calls = 0
+    proposal_error: Exception | None = None
+
+    class PromptAdapter:
+        def evaluate(
+            self,
+            batch: list[dict[str, Any]],
+            candidate: dict[str, str],
+            capture_traces: bool = False,
+        ) -> EvaluationBatch[dict[str, float | str], None]:
+            nonlocal metric_calls
+            if metric_calls + len(batch) > budget:
+                raise RuntimeError("gepa_metric_budget_exhausted")
+            if capture_traces and any(row["id"] not in train_ids for row in batch):
+                raise RuntimeError("gepa_reflection_requires_training_rows")
+            scores = []
+            feedback_rows = []
+            for example in batch:
+                metric_calls += 1
+                score, feedback = evaluate(candidate[component], deepcopy(example))
+                if type(score) not in (int, float) or not 0 <= score <= 1 or not isinstance(feedback, str):
+                    raise ValueError("GEPA metric must return a score in [0, 1] and text feedback")
+                scores.append(float(score))
+                if capture_traces:
+                    feedback_rows.append({"score": float(score), "feedback": feedback})
+            return EvaluationBatch([None] * len(batch), scores, feedback_rows if capture_traces else None)
+
+        def make_reflective_dataset(
+            self,
+            candidate: dict[str, str],
+            batch: EvaluationBatch[dict[str, float | str], None],
+            components_to_update: list[str],
+        ) -> dict[str, list[dict[str, float | str]]]:
+            return {component: batch.trajectories or []}
+
+        def propose_new_texts(
+            self,
+            candidate: dict[str, str],
+            feedback: Mapping[str, Sequence[Mapping[str, float | str]]],
+            components_to_update: list[str],
+        ) -> dict[str, str]:
+            nonlocal proposal_calls, proposal_error
+            proposal_calls += 1
+            try:
+                text = propose(candidate[component], [dict(row) for row in feedback[component]])
+                if not isinstance(text, str) or not text.strip():
+                    raise ValueError("GEPA proposer must return nonempty component text")
+                return {component: text}
+            except Exception as error:
+                # GEPA can skip an iteration after a proposal error.
+                proposal_error = error
+                raise
+
+    class QuietLogger:
+        def log(self, message: str) -> None:
+            pass
+
+    def stop_before_next_round(_state: Any) -> bool:
+        # Each round can score a parent and child minibatch plus the full child validation set.
+        supplied_proposals = max_proposals is not None and proposal_calls >= max_proposals
+        return proposal_error is not None or supplied_proposals or budget - metric_calls < round_ceiling
+
+    result = gepa.optimize(
+        seed_candidate={component: baseline},
+        trainset=train,
+        valset=validation,
+        adapter=PromptAdapter(),
+        reflection_minibatch_size=minibatch_size,
+        stop_callbacks=stop_before_next_round,
+        use_merge=False,
+        val_evaluation_policy="full_eval",
+        seed=task.seed,
+        logger=QuietLogger(),
+        raise_on_exception=True,
+    )
+    if proposal_error is not None:
+        raise proposal_error
+    replacement = result.best_candidate[component]
+    output = {
+        "engine": "gepa",
+        "result": {
+            "selection": "search_validation",
+            "component_id": component,
+            "prompt": replacement,
+            "baseline_validation_score": result.val_aggregate_scores[0],
+            "validation_score": result.val_aggregate_scores[result.best_idx],
+            "metric_calls": metric_calls,
+            "proposal_calls": proposal_calls,
+        },
+    }
+    if replacement != baseline and all(isinstance(row.get("input"), str) for row in train + validation):
+        def inputs_digest(rows: list[dict[str, Any]]) -> str:
+            pairs = [(row["id"], row["input"]) for row in rows]
+            encoded = json.dumps(pairs, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            return sha256(encoded).hexdigest()
+
+        try:
+            output["qualification_search"] = {
+                "algorithm": "fixed-component",
+                "componentId": component,
+                "baselineComponentSha256": sha256(baseline.encode("utf-8")).hexdigest(),
+                "trainInputSha256": inputs_digest(train),
+                "validationInputSha256": inputs_digest(validation),
+                "replacement": replacement,
+            }
+        except UnicodeEncodeError:
+            # A candidate can qualify through the worker only with UTF-8 source inputs.
+            pass
+    return output
 
 
 def run_dspy_official(engine_id: Literal["dspy_mipro_v2", "dspy_gepa", "dspy_bootstrap_fewshot", "dspy_copro"], task: OptimizerTask) -> dict[str, Any]:
@@ -130,27 +263,96 @@ def run_dspy_official(engine_id: Literal["dspy_mipro_v2", "dspy_gepa", "dspy_boo
     raise RuntimeError(f"dspy_engine_api_unsupported:{class_name}")
 
 
-def run_tpe_official(task: OptimizerTask) -> dict[str, Any]:
+def run_tpe_official(
+    *,
+    edit_count: int,
+    trials: int,
+    seed: int,
+    evaluate: Callable[[list[int]], float],
+) -> list[int]:
+    """Search combinations of approved edits using the caller's validation metric."""
     if not _has("optuna"):
         raise RuntimeError("optuna_not_installed")
+    if (
+        type(edit_count) is not int or not 1 <= edit_count <= 6
+        or type(trials) is not int or not 3 <= trials <= 6
+        or type(seed) is not int or not 0 <= seed <= 0xFFFF_FFFF
+    ):
+        raise ValueError("Invalid TPE search bounds")
     optuna = importlib.import_module("optuna")
-    sampler = optuna.samplers.TPESampler(seed=task.seed)
+    sampler = optuna.samplers.TPESampler(seed=seed, n_startup_trials=3)
     study = optuna.create_study(direction="maximize", sampler=sampler)
+    dimensions = [f"edit_{index}" for index in range(edit_count)]
+    baseline = dict.fromkeys(dimensions, False)
+    study.enqueue_trial(baseline)
+    study.enqueue_trial({**baseline, dimensions[0]: True})
 
     def objective(trial: Any) -> float:
-        strictness = trial.suggest_float("strictness", 0.0, 1.0)
-        brevity = trial.suggest_float("brevity", 0.0, 1.0)
-        return 1.0 - abs(strictness - 0.7) - abs(brevity - 0.4) / 2
+        edits = [
+            index for index, name in enumerate(dimensions)
+            if trial.suggest_categorical(name, [False, True])
+        ]
+        score = evaluate(edits)
+        if type(score) not in (int, float) or not -1 <= score <= 1:
+            raise ValueError("Invalid TPE validation score")
+        return score
 
-    study.optimize(objective, n_trials=max(1, min(task.max_metric_calls, 20)))
-    return {"engine": "tpe", "best_params": study.best_params, "best_value": study.best_value}
+    study.optimize(objective, n_trials=1 + trials)
+    return [index for index, name in enumerate(dimensions) if study.best_params[name]]
 
 
-def run_smac_official(task: OptimizerTask) -> dict[str, Any]:
+def run_smac_official(
+    *,
+    edit_count: int,
+    trials: int,
+    seed: int,
+    evaluate: Callable[[list[int]], float],
+) -> list[int]:
+    """Use SMAC ask/tell with a bounded space of approved Boolean edits."""
     if not _has("smac"):
         raise RuntimeError("smac_not_installed")
+    if (
+        type(edit_count) is not int or not 1 <= edit_count <= 6
+        or type(trials) is not int or not 3 <= trials <= 6
+        or type(seed) is not int or not 0 <= seed <= 0xFFFF_FFFF
+    ):
+        raise ValueError("Invalid SMAC search bounds")
     smac = importlib.import_module("smac")
-    return {"engine": "smac", "module": getattr(smac, "__name__", "smac"), "status": "available", "max_metric_calls": task.max_metric_calls}
+    configspace = importlib.import_module("ConfigSpace")
+    TrialValue = importlib.import_module("smac.runhistory.dataclasses").TrialValue
+    names = [f"edit_{index}" for index in range(edit_count)]
+    space = configspace.ConfigurationSpace(seed=seed)
+    space.add([configspace.Categorical(name, [False, True], default=False) for name in names])
+    total = min(1 + trials, 2 ** edit_count)
+
+    best_score = float("-inf")
+    winner: list[int] = []
+    seen: set[tuple[int, ...]] = set()
+    with TemporaryDirectory(prefix="open-evals-smac-") as directory:
+        scenario = smac.Scenario(space, deterministic=True, output_directory=Path(directory), n_trials=total, seed=seed)
+        default = space.get_default_configuration()
+        first = configspace.Configuration(space, values={**dict(default), names[0]: True})
+        design = smac.HyperparameterOptimizationFacade.get_initial_design(
+            scenario, n_configs=0, additional_configs=[default, first],
+        )
+        intensifier = smac.HyperparameterOptimizationFacade.get_intensifier(scenario, max_config_calls=1)
+        optimizer = smac.HyperparameterOptimizationFacade(
+            scenario, initial_design=design, intensifier=intensifier, overwrite=True, logging_level=False,
+        )
+        for _ in range(total):
+            trial = optimizer.ask()
+            edits = tuple(index for index, name in enumerate(names) if trial.config[name])
+            if edits in seen:
+                raise RuntimeError("SMAC proposed a duplicate configuration")
+            seen.add(edits)
+            score = evaluate(list(edits))
+            if type(score) not in (int, float) or not -1 <= score <= 1:
+                raise ValueError("Invalid SMAC validation score")
+            optimizer.tell(trial, TrialValue(cost=2.0 - score))
+            if score > best_score:
+                best_score = score
+                winner = list(edits)
+    return winner
 
 
 def hill_climb(state: OptimizerState, evaluations: list[Evaluation]) -> OptimizerState:

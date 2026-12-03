@@ -1,0 +1,176 @@
+{
+  "decision": "soft_fail",
+  "engine_version": "0.1.0",
+  "fingerprint": "5acb6eaf17360ea7d2a7f7e1226fec4a0f0a3ea5614febe0891f4021e85d2169",
+  "gates": {
+    "dataset": {
+      "details": {
+        "inconclusive_row_count": 0,
+        "level": "dataset",
+        "pass_rate": 0.0,
+        "passed_rows": 0,
+        "row_count": 1,
+        "threshold": 90.0
+      },
+      "failure_type": "metric_threshold_failure",
+      "final_decision": "soft_fail",
+      "name": "hello-example",
+      "passed": false,
+      "score": 0.0
+    },
+    "eval_set": {
+      "details": {
+        "ci_threshold": 80.0,
+        "ci_weight": 1.0,
+        "critical_failures": [],
+        "criticality_groups": {
+          "critical": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": 100.0
+          },
+          "diagnostic": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          },
+          "standard": {
+            "evaluator_count": 1,
+            "failed_evaluators": [
+              "greeting-rubric"
+            ],
+            "hard_failed": false,
+            "pass_rate": 0.0,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          }
+        },
+        "criticality_threshold_failures": [],
+        "evaluator_gates": [
+          {
+            "applicable_rows": 1,
+            "failed_row_verdicts": false,
+            "hard_fail_below": null,
+            "inconclusive_count": 0,
+            "minimum_score": 86.0,
+            "name": "greeting-rubric",
+            "sample_count": 1,
+            "threshold": 90.0
+          }
+        ],
+        "threshold": 90.0
+      },
+      "failure_type": "metric_threshold_failure",
+      "final_decision": "soft_fail",
+      "name": "rubric-check",
+      "passed": false,
+      "score": 86.0
+    },
+    "evaluators": [
+      {
+        "details": {
+          "applicable_rows": 1,
+          "failed_row_verdicts": false,
+          "hard_fail_below": null,
+          "inconclusive_count": 0,
+          "minimum_score": 86.0,
+          "sample_count": 1,
+          "threshold": 90.0
+        },
+        "failure_type": "metric_threshold_failure",
+        "final_decision": "soft_fail",
+        "name": "greeting-rubric",
+        "passed": false,
+        "score": 86.0
+      }
+    ],
+    "rows": {
+      "inconclusive_row_count": 0,
+      "inconclusive_rows": [],
+      "pass_rate": 0.0,
+      "passed": false,
+      "passed_rows": 0,
+      "row_count": 1,
+      "rows": [
+        {
+          "critical_failures": [],
+          "dataset_name": "hello-example",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": false,
+              "score": 86.0,
+              "weight": 1.0
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": false,
+          "row_id": "rubric-check",
+          "score": 86.0,
+          "total_weight": 1.0,
+          "unweighted_mean": 86.0,
+          "weighted_score": 86.0
+        }
+      ],
+      "schema_version": "eval-row-gates-v1",
+      "threshold": 90.0
+    }
+  },
+  "plan": {
+    "dataset": "hello-example",
+    "dataset_kind": "synthetic_seed",
+    "eval_set": "rubric-check",
+    "evaluators": [
+      {
+        "metric_id": "llm_rubric",
+        "name": "greeting-rubric",
+        "threshold": 90
+      }
+    ],
+    "prompt_id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+    "provider_id": "echo",
+    "rows": [
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "rubric-check"
+      }
+    ],
+    "schema": "open-evals-promptfoo-import-plan-v1",
+    "source_sha256": "a400ae8484cc61acf65edda0d41dfffd64ecabf0daa8862d3a4218bdda7e81ef",
+    "threshold": 90
+  },
+  "plan_fingerprint": "59b17a62fbf2d7b2db22c7b49b261851aaa6476175049f6bb39aeff5ca6102d3",
+  "results": [
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "synthetic_seed",
+      "dataset_name": "hello-example",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "rubric-check",
+      "value": 86.0
+    }
+  ],
+  "schema": "open-evals-promptfoo-import-report-v1",
+  "uncovered_rows": [],
+  "unusable_metrics": []
+}

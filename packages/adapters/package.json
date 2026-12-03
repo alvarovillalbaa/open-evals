@@ -10,7 +10,11 @@
     "./redaction": "./src/redaction.ts",
     "./artifact-store": "./src/artifact-store.ts",
     "./secrets": "./src/secrets.ts",
-    "./sandbox": "./src/sandbox.ts"
+    "./sandbox": "./src/sandbox.ts",
+    "./openai-agents": "./src/openai-agents.ts",
+    "./openai-decisions": "./src/openai-decisions.ts",
+    "./openai-system-node": "./src/openai-system-node.ts",
+    "./system-judge-router": "./src/system-judge-router.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",

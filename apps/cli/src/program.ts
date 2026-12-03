@@ -1,32 +1,33 @@
-import { readFile } from "node:fs/promises";
-import type { JsonValue } from "@open-evals/core";
 import { OpenEvalsClient, OpenEvalsHttpError, normalizePromptEndpoint } from "@open-evals/sdk";
-import { runHarborCli } from "./harbor";
 import {
   PromptFileError, diffPromptDetails, makePromptReviewFile, readPromptDefinitionFile,
   readPromptDetailFile, readPromptDraftFile, readPromptReviewFile, writePromptJsonFile
 } from "./prompt-files";
+import { WorkspaceEvalCliError } from "./workspace-session";
 
-export interface CliContext {
-  stdout: (text: string) => void;
-  stderr: (text: string) => void;
-  env?: Readonly<Record<string, string | undefined>>;
-}
+import { CliError, parseArgs, writeCliError, type CliContext, type CommandSpec, type ValueFlag } from "./cli-args";
+import { runSuiteCommand, SUITE_COMMANDS, SUITE_HELP } from "./workspace-suite-command";
+import { runGymCommand, GYM_COMMANDS, GYM_HELP } from "./workspace-gym-command";
+import { runCampaignCommand, CAMPAIGN_COMMANDS, CAMPAIGN_HELP } from "./workspace-campaign-command";
+import { runCalibrationCommand, CALIBRATION_COMMANDS, CALIBRATION_HELP } from "./workspace-calibration-command";
+import { runJudgeFallbackCommand, JUDGE_FALLBACK_COMMANDS, JUDGE_FALLBACK_HELP } from "./workspace-judge-fallback-command";
+import { runWorkspaceLogin, LOGIN_COMMANDS, LOGIN_HELP } from "./workspace-login-command";
+import { runEvalCommand, EVAL_COMMANDS, EVAL_HELP } from "./workspace-eval-command";
+import { runImproveCommand, IMPROVE_COMMANDS, IMPROVE_HELP } from "./workspace-improve-command.ts";
 
-const VALUE_FLAGS = [
-  "--endpoint", "--api-key", "--file", "--out", "--definition-id", "--version-id",
-  "--left", "--right", "--candidate-version-id", "--experiment-version-id", "--project-id", "--session-id"
-] as const;
-type ValueFlag = typeof VALUE_FLAGS[number];
-type Flag = ValueFlag | "--json" | "--help";
-type CommandSpec = { flags: readonly ValueFlag[]; required?: readonly ValueFlag[]; implemented?: false };
-const COMMON_FLAGS: readonly Flag[] = ["--endpoint", "--api-key", "--json", "--help"];
+export type { CliContext } from "./cli-args";
+
 const COMMANDS: Readonly<Record<string, CommandSpec>> = {
   doctor: { flags: [] },
-  "eval run": { flags: ["--file"], required: ["--file"] },
+  ...EVAL_COMMANDS,
+  ...SUITE_COMMANDS,
+  ...GYM_COMMANDS,
+  ...CAMPAIGN_COMMANDS,
   "scenario run": { flags: ["--file"], required: ["--file"] },
   "benchmark run": { flags: ["--file"], required: ["--file"] },
   "benchmark list": { flags: [] },
+  "benchmark import": { flags: ["--file", "--source-file", "--out", "--session-file"], required: ["--file", "--source-file", "--out"] },
+  "benchmark inputs": { flags: ["--file", "--out", "--session-file"], required: ["--file", "--out"] },
   "prompt create": { flags: ["--file"], required: ["--file"] },
   "prompt preview": { flags: ["--definition-id", "--file", "--out"], required: ["--definition-id", "--file", "--out"] },
   "prompt push": { flags: ["--file"], required: ["--file"] },
@@ -36,75 +37,27 @@ const COMMANDS: Readonly<Record<string, CommandSpec>> = {
     flags: ["--definition-id", "--candidate-version-id", "--experiment-version-id", "--project-id", "--session-id"],
     required: ["--definition-id"]
   },
-  login: { flags: [], implemented: false },
-  "eval status": { flags: [], implemented: false },
-  "eval cancel": { flags: [], implemented: false },
-  "eval export": { flags: [], implemented: false },
-  "calibration run": { flags: [], implemented: false },
-  "benchmark import": { flags: [], implemented: false },
-  "optimize start": { flags: [], implemented: false },
-  "optimize status": { flags: [], implemented: false },
-  "experiment status": { flags: [], implemented: false },
-  "release promote": { flags: [], implemented: false },
-  "release rollback": { flags: [], implemented: false }
+  ...LOGIN_COMMANDS,
+  ...CALIBRATION_COMMANDS,
+  ...JUDGE_FALLBACK_COMMANDS,
+  ...IMPROVE_COMMANDS,
 };
-
-class CliError extends Error {
-  constructor(readonly code: string, readonly option?: Flag, readonly status?: number) { super(code); }
-}
-
-type Parsed = { command: string; values: Map<ValueFlag, string>; json: boolean; help: boolean };
-
-function parseArgs(args: readonly string[]): Parsed {
-  const values = new Map<ValueFlag, string>();
-  const seen = new Set<Flag>();
-  const words: string[] = [];
-  let help = false, json = false;
-  for (let index = 0; index < args.length; index++) {
-    const token = args[index];
-    if (!token.startsWith("-")) {
-      if (!token) throw new CliError("unknown_command");
-      words.push(token);
-      continue;
-    }
-    const name = token === "-h" ? "--help" : token;
-    if (name !== "--help" && name !== "--json" && !VALUE_FLAGS.includes(name as ValueFlag)) throw new CliError("unknown_flag");
-    const flag = name as Flag;
-    if (seen.has(flag)) throw new CliError("duplicate_flag", flag);
-    seen.add(flag);
-    if (flag === "--help") { help = true; continue; }
-    if (flag === "--json") { json = true; continue; }
-    const value = args[index + 1];
-    if (!value || value.startsWith("-")) throw new CliError("missing_flag_value", flag);
-    values.set(flag, value);
-    index += 1;
-  }
-  const command = words.join(" ");
-  if (!command || command === "help") {
-    for (const flag of seen) if (!COMMON_FLAGS.includes(flag)) throw new CliError("unsupported_flag", flag);
-    return { command, values, json, help: true };
-  }
-  const spec = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
-  if (!spec) {
-    const groupHelp = help && words.length === 1 && Object.keys(COMMANDS).some(known => known.startsWith(`${command} `));
-    if (groupHelp) {
-      for (const flag of seen) if (!COMMON_FLAGS.includes(flag)) throw new CliError("unsupported_flag", flag);
-      return { command, values, json, help: true };
-    }
-    throw new CliError("unknown_command");
-  }
-  for (const flag of seen) if (!COMMON_FLAGS.includes(flag) && !spec.flags.includes(flag as ValueFlag)) throw new CliError("unsupported_flag", flag);
-  if (!help) {
-    if (spec.implemented === false) throw new CliError("command_not_implemented");
-    for (const flag of spec.required ?? []) if (!values.has(flag)) throw new CliError("missing_required_flag", flag);
-  }
-  return { command, values, json, help };
-}
 
 const HELP = {
   commands: [
     "doctor",
-    "eval run --file PATH", "scenario run --file PATH", "benchmark run --file PATH", "benchmark list",
+    ...LOGIN_HELP,
+    ...EVAL_HELP,
+    ...SUITE_HELP,
+    ...GYM_HELP,
+    ...CAMPAIGN_HELP,
+    ...CALIBRATION_HELP,
+    ...JUDGE_FALLBACK_HELP,
+    ...IMPROVE_HELP,
+    "scenario run --file PATH --scenario-registry FILE --execute [--out PATH]",
+    "benchmark run --file PATH [--kind native|sources|sequence|harbor] [--out PATH]", "benchmark list",
+    "benchmark import --file source.json --source-file data.jsonl --out receipt.json",
+    "benchmark inputs --file receipt.json --out inputs.json",
     "prompt create --file definition.json",
     "prompt preview --definition-id ID --file draft.json --out reviewed.json",
     "prompt push --file reviewed.json",
@@ -113,8 +66,12 @@ const HELP = {
     "prompt resolve --definition-id ID [--candidate-version-id ID] [--experiment-version-id ID] [--project-id ID] [--session-id ID]"
   ],
   globalOptions: ["--endpoint URL", "--api-key KEY", "--json", "--help", "-h"],
-  environment: ["OPEN_EVALS_URL", "OPEN_EVALS_API_KEY"],
+  environment: ["OPEN_EVALS_URL", "OPEN_EVALS_API_KEY", "OPEN_EVALS_SESSION_FILE"],
   notes: [
+    "Eval, calibration, optimize, experiment, and release commands accept --session-file PATH for authorized workspace sessions.",
+    "Login writes a private workspace session file after prompting for a password or reading it from stdin.",
+    "Suite and judge-fallback commands require a workspace session file.",
+    "Gym and campaign commands require a workspace session file.",
     "Send trace evidence through the SDK. See /evals/sdk on your configured OpenEvals service.",
     "Prompt push requires a reviewed artifact and the same configured endpoint. It does not preview again or activate a release.",
     "File output does not overwrite different existing contents. Retry uses the same stored IDs and reviewed input.",
@@ -125,11 +82,14 @@ const HELP = {
 
 /** The executable supplies process streams; this module neither runs a command nor changes exitCode on import. */
 export async function runCli(args: readonly string[], context: CliContext): Promise<number> {
-  if (args[0] === "harbor") return runHarborCli(args.slice(1), context);
+  if (args[0] === "harbor") {
+    const { runHarborCli } = await import("./harbor");
+    return runHarborCli(args.slice(1), context);
+  }
   const jsonErrors = args.includes("--json");
   let client: OpenEvalsClient | undefined;
   try {
-    const parsed = parseArgs(args);
+    const parsed = parseArgs(args, COMMANDS);
     const output = (value: unknown) => context.stdout(`${JSON.stringify(value, null, 2)}\n`);
     if (parsed.help) {
       context.stdout(parsed.json ? `${JSON.stringify(HELP, null, 2)}\n` : [
@@ -140,6 +100,9 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
       ].join("\n"));
       return 0;
     }
+    if (parsed.command === "scenario run" || parsed.command === "benchmark run") {
+      throw new CliError("native_file_run_requires_executable");
+    }
     const flag = (name: ValueFlag) => parsed.values.get(name);
     if (parsed.command === "prompt diff") {
       const left = await readPromptDetailFile(flag("--left")!);
@@ -149,10 +112,64 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
     }
 
     const env = context.env ?? process.env;
+    if (parsed.command === "login") {
+      const { exitCode, value } = await runWorkspaceLogin(parsed, context);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("suite ")) {
+      const { exitCode, value } = await runSuiteCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("gym ")) {
+      const { exitCode, value } = await runGymCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("campaign ")) {
+      const { exitCode, value } = await runCampaignCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("calibration ")) {
+      const { exitCode, value } = await runCalibrationCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("judge-fallback ")) {
+      const { exitCode, value } = await runJudgeFallbackCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (parsed.command.startsWith("eval ")) {
+      const { exitCode, value } = await runEvalCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
+    if (Object.hasOwn(IMPROVE_COMMANDS, parsed.command)) {
+      const { exitCode, value } = await runImproveCommand(parsed, env);
+      output(value);
+      return exitCode;
+    }
     const endpoint = normalizePromptEndpoint(flag("--endpoint") ?? env.OPEN_EVALS_URL ?? "http://127.0.0.1:3216");
     const apiKey = flag("--api-key") ?? env.OPEN_EVALS_API_KEY;
     if (parsed.command === "doctor") {
       output({ status: "configuration_only", endpoint, apiKeyConfigured: Boolean(apiKey), networkChecked: false });
+      return 0;
+    }
+    if (parsed.command === "benchmark import" || parsed.command === "benchmark inputs") {
+      const explicitApiKey = flag("--api-key");
+      const explicitSessionFile = flag("--session-file");
+      if (explicitSessionFile && explicitApiKey) throw new CliError("benchmark_credentials_conflict");
+      const { importWorkspaceBenchmark, exportWorkspaceBenchmarkInputs } = await import("./workspace-benchmark");
+      const connection = {
+        endpoint, apiKey, sessionFile: explicitSessionFile ?? (explicitApiKey ? undefined : env.OPEN_EVALS_SESSION_FILE),
+        out: flag("--out")!,
+      };
+      output(parsed.command === "benchmark import"
+        ? await importWorkspaceBenchmark({ ...connection, manifest: flag("--file")!, sourceFile: flag("--source-file")! })
+        : await exportWorkspaceBenchmarkInputs(connection, flag("--file")!));
       return 0;
     }
     client = new OpenEvalsClient({ endpoint, apiKey });
@@ -194,16 +211,6 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
         }));
         break;
       }
-      case "eval run":
-      case "scenario run":
-      case "benchmark run": {
-        const text = await readLegacyFile(flag("--file")!);
-        let payload: JsonValue;
-        try { payload = JSON.parse(text) as JsonValue; }
-        catch { throw new CliError("input_json_invalid"); }
-        output(await legacyJson(client.evaluate(payload)));
-        break;
-      }
       case "benchmark list": {
         output(await legacyJson(fetch(`${endpoint}/api/v1/benchmarks`, {
           headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {},
@@ -217,16 +224,12 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
   } catch (error) {
     const failure = error instanceof CliError ? { error: error.code, ...(error.option ? { option: error.option } : {}), ...(error.status !== undefined ? { status: error.status } : {}) }
       : error instanceof PromptFileError ? { error: error.code }
+      : error instanceof WorkspaceEvalCliError ? { error: error.code, ...(error.status === undefined ? {} : { status: error.status }) }
       : error instanceof OpenEvalsHttpError ? { error: error.code, status: error.status }
       : { error: "command_failed" };
-    context.stderr(jsonErrors ? `${JSON.stringify({ ok: false, ...failure }, null, 2)}\n` : `open-evals: ${failure.error}${"option" in failure ? ` (${failure.option})` : ""}${"status" in failure && failure.status ? ` [HTTP ${failure.status}]` : ""}\n`);
+    writeCliError(context, jsonErrors, failure);
     return 1;
   } finally { client?.close(); }
-}
-
-async function readLegacyFile(path: string): Promise<string> {
-  try { return await readFile(path, "utf8"); }
-  catch { throw new CliError("file_read_failed"); }
 }
 
 async function legacyJson(operation: Promise<Response>): Promise<unknown> {

@@ -1,0 +1,638 @@
+{
+  "assessment": {
+    "counts": {
+      "fn": 1,
+      "fp": 1,
+      "negative_abstentions": 0,
+      "positive_abstentions": 1,
+      "tn": 1,
+      "tp": 1,
+      "unresolved": 0
+    },
+    "decision": "fail",
+    "rates": {
+      "false_negative_rate": 0.5,
+      "false_positive_rate": 0.5,
+      "negative_coverage": 1,
+      "positive_coverage": 0.6666666666666666,
+      "reference_coverage": 1
+    },
+    "reasons": [
+      "false_positive_rate_exceeded",
+      "false_negative_rate_exceeded"
+    ],
+    "threshold": 0.8
+  },
+  "decision": "fail",
+  "engine_version": "0.1.0",
+  "fingerprint": "3415d65c1a1d8dad252e0df3653c107db07ee7766f9085bce13424d533da695a",
+  "fit": {
+    "decision": "pass",
+    "engine_version": "0.1.0",
+    "fingerprint": "2e1c9b82a38cf45422ed32cff5d0e347985479289623de21536db01f18cfbabe",
+    "plan": {
+      "calibration_rows": [
+        {
+          "evidence_sha256": "e01886a0d436cc730beeb409cf133c2d2ddfd27abedf1a9ed8cea5a67da362fc",
+          "group": "group-fit-ada",
+          "id": "case-ada",
+          "instrument": {
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture"
+          },
+          "prediction": {
+            "evidence_sha256": "e01886a0d436cc730beeb409cf133c2d2ddfd27abedf1a9ed8cea5a67da362fc",
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture",
+            "request_id": "promptfoo-c07cdf96fea8320fe1cfcfeee58abd0010e0757e06d448ef274f627939475c94",
+            "score": 0.92
+          },
+          "reviews": [
+            {
+              "critical_failure": false,
+              "evidence_sha256": "e01886a0d436cc730beeb409cf133c2d2ddfd27abedf1a9ed8cea5a67da362fc",
+              "id": "review-ada-1",
+              "label": "pass",
+              "reviewer": "fixture-reviewer-1",
+              "role": "primary",
+              "score": 0.9
+            },
+            {
+              "critical_failure": false,
+              "evidence_sha256": "e01886a0d436cc730beeb409cf133c2d2ddfd27abedf1a9ed8cea5a67da362fc",
+              "id": "review-ada-2",
+              "label": "pass",
+              "reviewer": "fixture-reviewer-2",
+              "role": "primary",
+              "score": 0.9
+            }
+          ],
+          "source_sha256": "e771c2b1bfe0339ab13dbde16405de90ea8d85e8707bcfd67588d2031ae4b08f"
+        },
+        {
+          "evidence_sha256": "00af0fa016bc75b3db99604d71da6410b0f60f52448b8333c7a1b02ba1a23537",
+          "group": "group-fit-bea",
+          "id": "case-bea",
+          "instrument": {
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture"
+          },
+          "prediction": {
+            "evidence_sha256": "00af0fa016bc75b3db99604d71da6410b0f60f52448b8333c7a1b02ba1a23537",
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture",
+            "request_id": "promptfoo-f9e54a4574e9318c76c501337384fd3f8c1e5b1438b12c5654f8275c58917e6f",
+            "score": 0.82
+          },
+          "reviews": [
+            {
+              "critical_failure": false,
+              "evidence_sha256": "00af0fa016bc75b3db99604d71da6410b0f60f52448b8333c7a1b02ba1a23537",
+              "id": "review-bea-1",
+              "label": "pass",
+              "reviewer": "fixture-reviewer-1",
+              "role": "primary",
+              "score": 0.9
+            },
+            {
+              "critical_failure": false,
+              "evidence_sha256": "00af0fa016bc75b3db99604d71da6410b0f60f52448b8333c7a1b02ba1a23537",
+              "id": "review-bea-2",
+              "label": "pass",
+              "reviewer": "fixture-reviewer-2",
+              "role": "primary",
+              "score": 0.9
+            }
+          ],
+          "source_sha256": "c02ee4790353fab12b2e277da96cd920dcdda2a0afa70d67f960522071dd754e"
+        },
+        {
+          "evidence_sha256": "5ec5b7081c06113a04a44d813b3ed751c1280ed7223371c7677d4eed3e87afbb",
+          "group": "group-fit-cleo",
+          "id": "case-cleo",
+          "instrument": {
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture"
+          },
+          "prediction": {
+            "evidence_sha256": "5ec5b7081c06113a04a44d813b3ed751c1280ed7223371c7677d4eed3e87afbb",
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture",
+            "request_id": "promptfoo-a4fac208e0323eef2a0e272b09585fc37f7174810b05488d38c38e039e6d3f27",
+            "score": 0.74
+          },
+          "reviews": [
+            {
+              "critical_failure": false,
+              "evidence_sha256": "5ec5b7081c06113a04a44d813b3ed751c1280ed7223371c7677d4eed3e87afbb",
+              "id": "review-cleo-1",
+              "label": "fail",
+              "reviewer": "fixture-reviewer-1",
+              "role": "primary",
+              "score": 0.1
+            },
+            {
+              "critical_failure": false,
+              "evidence_sha256": "5ec5b7081c06113a04a44d813b3ed751c1280ed7223371c7677d4eed3e87afbb",
+              "id": "review-cleo-2",
+              "label": "fail",
+              "reviewer": "fixture-reviewer-2",
+              "role": "primary",
+              "score": 0.1
+            }
+          ],
+          "source_sha256": "e7a107208ec8ae1511e4d3ad279a4cad6b9ce2a95612b477434795fc1b9fc424"
+        },
+        {
+          "evidence_sha256": "5d7dfcc34d99328d45303541461624611ebcce0ad29e751a6ae39add4306c850",
+          "group": "group-fit-dara",
+          "id": "case-dara",
+          "instrument": {
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture"
+          },
+          "prediction": {
+            "evidence_sha256": "5d7dfcc34d99328d45303541461624611ebcce0ad29e751a6ae39add4306c850",
+            "model": "local-heldout-judge",
+            "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+            "provider": "fixture",
+            "request_id": "promptfoo-825aa6b0202c074c07739836965a263df2da2e993e48bc53c2fe58c78dca4d4b",
+            "score": 0.2
+          },
+          "reviews": [
+            {
+              "critical_failure": false,
+              "evidence_sha256": "5d7dfcc34d99328d45303541461624611ebcce0ad29e751a6ae39add4306c850",
+              "id": "review-dara-1",
+              "label": "fail",
+              "reviewer": "fixture-reviewer-1",
+              "role": "primary",
+              "score": 0.1
+            },
+            {
+              "critical_failure": false,
+              "evidence_sha256": "5d7dfcc34d99328d45303541461624611ebcce0ad29e751a6ae39add4306c850",
+              "id": "review-dara-2",
+              "label": "fail",
+              "reviewer": "fixture-reviewer-2",
+              "role": "primary",
+              "score": 0.1
+            }
+          ],
+          "source_sha256": "6eea9214a49aa97adde41df6094c6044870c2947700b5eb2cf663098cb86574b"
+        }
+      ],
+      "holdout_manifest": [
+        {
+          "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+          "group": "group-holdout-elena",
+          "id": "case-elena",
+          "source_sha256": "8fd96c08859897a53eaf4168b40549f546045c661c436592564a120acdb18102"
+        },
+        {
+          "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+          "group": "group-holdout-faye",
+          "id": "case-faye",
+          "source_sha256": "ba7f98df0088a8ebb3fa82f9272d96d442b0b2469fa63c4a62d0ca6a61dc80ce"
+        },
+        {
+          "evidence_sha256": "e0ca9121efc213307454201559b8314da7792c3d0898f52398becddca61becf6",
+          "group": "group-holdout-gwen",
+          "id": "case-gwen",
+          "source_sha256": "f4b838be1d331041c53ad4af88bc4d85a3c8de746ff5e7861d500b2a21a3ccc0"
+        },
+        {
+          "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+          "group": "group-holdout-hana",
+          "id": "case-hana",
+          "source_sha256": "da1ad1c8ab3cc0c64791480bd1d2d6b1a4a2d549a878c1c83d4872d5775610b3"
+        },
+        {
+          "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+          "group": "group-holdout-iris",
+          "id": "case-iris",
+          "source_sha256": "2fd8e5cf675d07dc6abbb78467fbc4c517c3d30e9c1b9fff4c86f56a47f3739b"
+        }
+      ],
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "policy": {
+        "agreement_tolerance": 0.1,
+        "maximum_false_negative_rate": 0.25,
+        "maximum_false_positive_rate": 0.25,
+        "minimum_class_coverage": 0.6,
+        "minimum_labels_per_class": 2,
+        "minimum_reference_coverage": 1,
+        "thresholds": [
+          0.6,
+          0.8,
+          0.9
+        ]
+      },
+      "schema": "open-evals-judge-calibration-plan-v2"
+    },
+    "references": [
+      {
+        "id": "case-ada",
+        "reference": true,
+        "resolution": {
+          "agreement_score": 1,
+          "critical_failure": false,
+          "normalized_score": 0.9,
+          "outcome_key": "pass",
+          "source_judgment_ids": [
+            "review-ada-1",
+            "review-ada-2"
+          ]
+        }
+      },
+      {
+        "id": "case-bea",
+        "reference": true,
+        "resolution": {
+          "agreement_score": 1,
+          "critical_failure": false,
+          "normalized_score": 0.9,
+          "outcome_key": "pass",
+          "source_judgment_ids": [
+            "review-bea-1",
+            "review-bea-2"
+          ]
+        }
+      },
+      {
+        "id": "case-cleo",
+        "reference": false,
+        "resolution": {
+          "agreement_score": 1,
+          "critical_failure": false,
+          "normalized_score": 0.1,
+          "outcome_key": "fail",
+          "source_judgment_ids": [
+            "review-cleo-1",
+            "review-cleo-2"
+          ]
+        }
+      },
+      {
+        "id": "case-dara",
+        "reference": false,
+        "resolution": {
+          "agreement_score": 1,
+          "critical_failure": false,
+          "normalized_score": 0.1,
+          "outcome_key": "fail",
+          "source_judgment_ids": [
+            "review-dara-1",
+            "review-dara-2"
+          ]
+        }
+      }
+    ],
+    "schema": "open-evals-judge-calibration-fit-v2",
+    "threshold": 0.8,
+    "trials": [
+      {
+        "counts": {
+          "fn": 0,
+          "fp": 1,
+          "negative_abstentions": 0,
+          "positive_abstentions": 0,
+          "tn": 1,
+          "tp": 2,
+          "unresolved": 0
+        },
+        "decision": "fail",
+        "rates": {
+          "false_negative_rate": 0,
+          "false_positive_rate": 0.5,
+          "negative_coverage": 1,
+          "positive_coverage": 1,
+          "reference_coverage": 1
+        },
+        "reasons": [
+          "false_positive_rate_exceeded"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "counts": {
+          "fn": 0,
+          "fp": 0,
+          "negative_abstentions": 0,
+          "positive_abstentions": 0,
+          "tn": 2,
+          "tp": 2,
+          "unresolved": 0
+        },
+        "decision": "pass",
+        "rates": {
+          "false_negative_rate": 0,
+          "false_positive_rate": 0,
+          "negative_coverage": 1,
+          "positive_coverage": 1,
+          "reference_coverage": 1
+        },
+        "reasons": [],
+        "threshold": 0.8
+      },
+      {
+        "counts": {
+          "fn": 1,
+          "fp": 0,
+          "negative_abstentions": 0,
+          "positive_abstentions": 0,
+          "tn": 2,
+          "tp": 1,
+          "unresolved": 0
+        },
+        "decision": "fail",
+        "rates": {
+          "false_negative_rate": 0.5,
+          "false_positive_rate": 0,
+          "negative_coverage": 1,
+          "positive_coverage": 1,
+          "reference_coverage": 1
+        },
+        "reasons": [
+          "false_negative_rate_exceeded"
+        ],
+        "threshold": 0.9
+      }
+    ]
+  },
+  "fit_fingerprint": "2e1c9b82a38cf45422ed32cff5d0e347985479289623de21536db01f18cfbabe",
+  "holdout_rows": [
+    {
+      "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+      "group": "group-holdout-elena",
+      "id": "case-elena",
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "prediction": {
+        "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture",
+        "request_id": "promptfoo-06b4f7f6101dff843690a4ab5869351c7fbcf3c8d258d437089e74e009e5c15a",
+        "score": 0.72
+      },
+      "reviews": [
+        {
+          "critical_failure": false,
+          "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+          "id": "review-elena-1",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-1",
+          "role": "primary",
+          "score": 0.9
+        },
+        {
+          "critical_failure": false,
+          "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+          "id": "review-elena-2",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-2",
+          "role": "primary",
+          "score": 0.9
+        }
+      ],
+      "source_sha256": "8fd96c08859897a53eaf4168b40549f546045c661c436592564a120acdb18102"
+    },
+    {
+      "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+      "group": "group-holdout-faye",
+      "id": "case-faye",
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "prediction": {
+        "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture",
+        "request_id": "promptfoo-3ad87e32d145162c387b9bf75905bcf3df6167773a4f75c86f30cdd3f50b61a5",
+        "score": 0.88
+      },
+      "reviews": [
+        {
+          "critical_failure": false,
+          "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+          "id": "review-faye-1",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-1",
+          "role": "primary",
+          "score": 0.9
+        },
+        {
+          "critical_failure": false,
+          "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+          "id": "review-faye-2",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-2",
+          "role": "primary",
+          "score": 0.9
+        }
+      ],
+      "source_sha256": "ba7f98df0088a8ebb3fa82f9272d96d442b0b2469fa63c4a62d0ca6a61dc80ce"
+    },
+    {
+      "evidence_sha256": "e0ca9121efc213307454201559b8314da7792c3d0898f52398becddca61becf6",
+      "group": "group-holdout-gwen",
+      "id": "case-gwen",
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "prediction": null,
+      "reviews": [
+        {
+          "critical_failure": false,
+          "evidence_sha256": "e0ca9121efc213307454201559b8314da7792c3d0898f52398becddca61becf6",
+          "id": "review-gwen-1",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-1",
+          "role": "primary",
+          "score": 0.9
+        },
+        {
+          "critical_failure": false,
+          "evidence_sha256": "e0ca9121efc213307454201559b8314da7792c3d0898f52398becddca61becf6",
+          "id": "review-gwen-2",
+          "label": "pass",
+          "reviewer": "fixture-reviewer-2",
+          "role": "primary",
+          "score": 0.9
+        }
+      ],
+      "source_sha256": "f4b838be1d331041c53ad4af88bc4d85a3c8de746ff5e7861d500b2a21a3ccc0"
+    },
+    {
+      "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+      "group": "group-holdout-hana",
+      "id": "case-hana",
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "prediction": {
+        "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture",
+        "request_id": "promptfoo-de1e5b6b6896485ccb39b018fdcb46ba73b989573085a815fe770cabc238451a",
+        "score": 0.84
+      },
+      "reviews": [
+        {
+          "critical_failure": false,
+          "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+          "id": "review-hana-1",
+          "label": "fail",
+          "reviewer": "fixture-reviewer-1",
+          "role": "primary",
+          "score": 0.1
+        },
+        {
+          "critical_failure": false,
+          "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+          "id": "review-hana-2",
+          "label": "fail",
+          "reviewer": "fixture-reviewer-2",
+          "role": "primary",
+          "score": 0.1
+        }
+      ],
+      "source_sha256": "da1ad1c8ab3cc0c64791480bd1d2d6b1a4a2d549a878c1c83d4872d5775610b3"
+    },
+    {
+      "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+      "group": "group-holdout-iris",
+      "id": "case-iris",
+      "instrument": {
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture"
+      },
+      "prediction": {
+        "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+        "model": "local-heldout-judge",
+        "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+        "provider": "fixture",
+        "request_id": "promptfoo-d95ebb6e2a864dc407e61c91746bed3a1f37e349599f7c2da8c4ea8d954885cd",
+        "score": 0.1
+      },
+      "reviews": [
+        {
+          "critical_failure": false,
+          "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+          "id": "review-iris-1",
+          "label": "fail",
+          "reviewer": "fixture-reviewer-1",
+          "role": "primary",
+          "score": 0.1
+        },
+        {
+          "critical_failure": false,
+          "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+          "id": "review-iris-2",
+          "label": "fail",
+          "reviewer": "fixture-reviewer-2",
+          "role": "primary",
+          "score": 0.1
+        }
+      ],
+      "source_sha256": "2fd8e5cf675d07dc6abbb78467fbc4c517c3d30e9c1b9fff4c86f56a47f3739b"
+    }
+  ],
+  "references": [
+    {
+      "id": "case-elena",
+      "reference": true,
+      "resolution": {
+        "agreement_score": 1,
+        "critical_failure": false,
+        "normalized_score": 0.9,
+        "outcome_key": "pass",
+        "source_judgment_ids": [
+          "review-elena-1",
+          "review-elena-2"
+        ]
+      }
+    },
+    {
+      "id": "case-faye",
+      "reference": true,
+      "resolution": {
+        "agreement_score": 1,
+        "critical_failure": false,
+        "normalized_score": 0.9,
+        "outcome_key": "pass",
+        "source_judgment_ids": [
+          "review-faye-1",
+          "review-faye-2"
+        ]
+      }
+    },
+    {
+      "id": "case-gwen",
+      "reference": true,
+      "resolution": {
+        "agreement_score": 1,
+        "critical_failure": false,
+        "normalized_score": 0.9,
+        "outcome_key": "pass",
+        "source_judgment_ids": [
+          "review-gwen-1",
+          "review-gwen-2"
+        ]
+      }
+    },
+    {
+      "id": "case-hana",
+      "reference": false,
+      "resolution": {
+        "agreement_score": 1,
+        "critical_failure": false,
+        "normalized_score": 0.1,
+        "outcome_key": "fail",
+        "source_judgment_ids": [
+          "review-hana-1",
+          "review-hana-2"
+        ]
+      }
+    },
+    {
+      "id": "case-iris",
+      "reference": false,
+      "resolution": {
+        "agreement_score": 1,
+        "critical_failure": false,
+        "normalized_score": 0.1,
+        "outcome_key": "fail",
+        "source_judgment_ids": [
+          "review-iris-1",
+          "review-iris-2"
+        ]
+      }
+    }
+  ],
+  "schema": "open-evals-judge-calibration-qualification-v2"
+}

@@ -1,0 +1,288 @@
+{
+  "evalId": "eval-1c0-2026-11-21T02:54:16",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-21T02:54:16.222Z",
+    "prompts": [
+      {
+        "id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "raw": "Hello {{input}}",
+        "label": "Hello {{input}}",
+        "provider": "echo",
+        "metrics": {
+          "score": 0.86,
+          "testPassCount": 1,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 1,
+          "assertFailCount": 0,
+          "totalLatencyMs": 1,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "greeting-rubric": 0.86
+          },
+          "namedScoresCount": {
+            "greeting-rubric": 1
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.86,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "greeting-rubric": 0.86
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "llm-rubric",
+                "value": "The answer greets Ada.",
+                "threshold": 0.8,
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs"
+              },
+              "pass": true,
+              "score": 0.86,
+              "reason": "Synthetic rubric verdict.",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "[{\"role\":\"system\",\"content\":\"You are grading output according to a user-specified rubric. If the statement in the rubric is true, then the output passes the test. You respond with a JSON object with this structure: {reason: string, pass: boolean, score: number}\\n\\nExamples:\\n\\n<Output>Hello world</Output>\\n<Rubric>Content contains a greeting</Rubric>\\n{\\\"reason\\\": \\\"the content contains the word 'Hello'\\\", \\\"pass\\\": true, \\\"score\\\": 1.0}\\n\\n<Output>Avast ye swabs, repel the invaders!</Output>\\n<Rubric>Does not speak like a pirate</Rubric>\\n{\\\"reason\\\": \\\"'avast ye' is a common pirate term\\\", \\\"pass\\\": false, \\\"score\\\": 0.0}\"},{\"role\":\"user\",\"content\":\"<Output>\\nHello Ada\\n</Output>\\n<Rubric>\\nThe answer greets Ada.\\n</Rubric>\"}]"
+              }
+            }
+          ]
+        },
+        "id": "c23a2e5f-750f-4dfb-ad7c-051810945f2d",
+        "latencyMs": 1,
+        "namedScores": {
+          "greeting-rubric": 0.86
+        },
+        "prompt": {
+          "raw": "Hello Ada",
+          "label": "Hello {{input}}",
+          "config": {}
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Ada",
+          "raw": "Hello Ada",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.86,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "row_id": "rubric-check",
+            "input": "Ada"
+          },
+          "assert": [
+            {
+              "type": "llm-rubric",
+              "value": "The answer greets Ada.",
+              "threshold": 0.8,
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs"
+            }
+          ],
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "row_id": "rubric-check",
+          "input": "Ada"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 1,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 1,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 83,
+      "evaluationDurationMs": 83
+    }
+  },
+  "config": {
+    "tags": {},
+    "prompts": [
+      "Hello {{input}}"
+    ],
+    "providers": [
+      "echo"
+    ],
+    "tests": [
+      {
+        "vars": {
+          "row_id": "rubric-check",
+          "input": "Ada"
+        },
+        "assert": [
+          {
+            "type": "llm-rubric",
+            "value": "The answer greets Ada.",
+            "threshold": 0.8,
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs"
+          }
+        ]
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "results.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {}
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.121.17",
+    "nodeVersion": "v26.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-11-21T02:54:16.328Z",
+    "evaluationCreatedAt": "2026-11-21T02:54:16.222Z"
+  },
+  "vars": [
+    "row_id",
+    "input"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 1,
+    "cache": false
+  }
+}

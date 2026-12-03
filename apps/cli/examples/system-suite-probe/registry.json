@@ -1,0 +1,70 @@
+{
+  "schema": "open-evals-system-registry-v1",
+  "systems": [
+    {
+      "plan": {
+        "schema": "open-evals-system-plan-v2",
+        "id": "open-evals-system-suite-probe",
+        "concurrency": 2,
+        "nodes": [
+          {
+            "id": "classify",
+            "kind": "llm",
+            "adapter": "synthetic",
+            "provider": "synthetic",
+            "model": "classify",
+            "instructions": "Classify the synthetic case.",
+            "dependsOn": [],
+            "reads": [],
+            "receiveInput": true,
+            "output": { "type": "string" }
+          },
+          {
+            "id": "prioritize",
+            "kind": "agent",
+            "adapter": "synthetic",
+            "provider": "synthetic",
+            "model": "prioritize",
+            "instructions": "Prioritize the synthetic case.",
+            "dependsOn": [],
+            "reads": [],
+            "receiveInput": true,
+            "output": { "type": "string" }
+          },
+          {
+            "id": "assemble",
+            "kind": "agent",
+            "adapter": "synthetic",
+            "provider": "synthetic",
+            "model": "assemble",
+            "instructions": "Combine category and priority.",
+            "dependsOn": ["classify", "prioritize"],
+            "reads": ["classify", "prioritize"],
+            "receiveInput": false,
+            "output": { "type": "string" }
+          }
+        ],
+        "outputs": ["assemble"],
+        "checks": [
+          {
+            "id": "branches-overlap",
+            "kind": "parallel_overlap",
+            "severity": "required",
+            "nodes": ["classify", "prioritize"]
+          },
+          {
+            "id": "combined-output",
+            "kind": "equals",
+            "severity": "required",
+            "source": { "kind": "node_output", "node": "assemble", "path": [] },
+            "expected": "support:high"
+          }
+        ]
+      },
+      "driver": {
+        "module": "driver.mjs",
+        "sha256": "faeba69e556667edab3a6dc752a947c93e2c2d0264be4c3ce2e55db0322e69e6"
+      }
+    }
+  ]
+}

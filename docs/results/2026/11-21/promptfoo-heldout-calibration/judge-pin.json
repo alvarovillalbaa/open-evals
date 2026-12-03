@@ -1,0 +1,6 @@
+{
+  "artifacts_sha256": "3963f3b8189a80e82cf7d6d5f7289eab26dd15582339208dfe7817e8a4c2e2c3",
+  "assertion_provider_sha256": "6cbeb12d1375b3a1b4245fecb97a812092cc8c83698e6f11a4f09d304f9695ff",
+  "model": "local-heldout-judge",
+  "provider": "fixture"
+}

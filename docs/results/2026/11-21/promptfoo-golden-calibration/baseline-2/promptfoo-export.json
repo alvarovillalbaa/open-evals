@@ -1,0 +1,459 @@
+{
+  "evalId": "eval-DQs-2026-11-21T03:09:33",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-21T03:09:33.817Z",
+    "prompts": [
+      {
+        "id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "raw": "Hello {{input}}",
+        "label": "Hello {{input}}",
+        "provider": "echo",
+        "metrics": {
+          "score": 1.4,
+          "testPassCount": 0,
+          "testFailCount": 2,
+          "testErrorCount": 0,
+          "assertPassCount": 0,
+          "assertFailCount": 2,
+          "totalLatencyMs": 9,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 2,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "greeting-rubric": 1.4
+          },
+          "namedScoresCount": {
+            "greeting-rubric": 2
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 2
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "error": "Score 0.7 below threshold 0.8",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.7,
+          "reason": "Score 0.7 below threshold 0.8",
+          "namedScores": {
+            "greeting-rubric": 0.7
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "The answer greets the named person."
+              },
+              "pass": false,
+              "score": 0.7,
+              "reason": "Score 0.7 below threshold 0.8",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Assess the response.\nOutput: Hello Ada\nCriterion: The answer greets the named person."
+              }
+            }
+          ]
+        },
+        "id": "721b6e81-10f2-4001-abce-38771aba0dbf",
+        "latencyMs": 1,
+        "namedScores": {
+          "greeting-rubric": 0.7
+        },
+        "prompt": {
+          "raw": "Hello Ada",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Assess the response.\nOutput: {{ output }}\nCriterion: {{ rubric }}{% if expected %}\n\nReference answer:\n{{ expected }}{% endif %}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Ada",
+          "raw": "Hello Ada",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.7,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "The answer greets the named person."
+            }
+          ],
+          "vars": {
+            "input": "Ada",
+            "row_id": "r1"
+          },
+          "options": {
+            "rubricPrompt": "Assess the response.\nOutput: {{ output }}\nCriterion: {{ rubric }}{% if expected %}\n\nReference answer:\n{{ expected }}{% endif %}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Ada",
+          "row_id": "r1"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "Score 0.7 below threshold 0.8",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.7,
+          "reason": "Score 0.7 below threshold 0.8",
+          "namedScores": {
+            "greeting-rubric": 0.7
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "The answer greets the named person."
+              },
+              "pass": false,
+              "score": 0.7,
+              "reason": "Score 0.7 below threshold 0.8",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Assess the response.\nOutput: Hello Grace\nCriterion: The answer greets the named person."
+              }
+            }
+          ]
+        },
+        "id": "fb15fa84-8fdc-4bb9-b7b8-5c9ab7ef5c27",
+        "latencyMs": 8,
+        "namedScores": {
+          "greeting-rubric": 0.7
+        },
+        "prompt": {
+          "raw": "Hello Grace",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Assess the response.\nOutput: {{ output }}\nCriterion: {{ rubric }}{% if expected %}\n\nReference answer:\n{{ expected }}{% endif %}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Grace",
+          "raw": "Hello Grace",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.7,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "The answer greets the named person."
+            }
+          ],
+          "vars": {
+            "input": "Grace",
+            "row_id": "r2"
+          },
+          "options": {
+            "rubricPrompt": "Assess the response.\nOutput: {{ output }}\nCriterion: {{ rubric }}{% if expected %}\n\nReference answer:\n{{ expected }}{% endif %}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Grace",
+          "row_id": "r2"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      }
+    ],
+    "stats": {
+      "successes": 0,
+      "failures": 2,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 2,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 55,
+      "evaluationDurationMs": 55
+    }
+  },
+  "config": {
+    "tags": {},
+    "prompts": [
+      "Hello {{input}}"
+    ],
+    "providers": [
+      "echo"
+    ],
+    "tests": [
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "The answer greets the named person."
+          }
+        ],
+        "vars": {
+          "input": "Ada",
+          "row_id": "r1"
+        }
+      },
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "The answer greets the named person."
+          }
+        ],
+        "vars": {
+          "input": "Grace",
+          "row_id": "r2"
+        }
+      }
+    ],
+    "env": {},
+    "defaultTest": {
+      "options": {
+        "rubricPrompt": "Assess the response.\nOutput: {{ output }}\nCriterion: {{ rubric }}{% if expected %}\n\nReference answer:\n{{ expected }}{% endif %}"
+      },
+      "vars": {},
+      "assert": [],
+      "metadata": {}
+    },
+    "outputPath": [
+      "results.json"
+    ],
+    "extensions": [],
+    "metadata": {
+      "open_evals_calibration_run": "baseline-2"
+    },
+    "evaluateOptions": {}
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.121.17",
+    "nodeVersion": "v26.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-11-21T03:09:33.894Z",
+    "evaluationCreatedAt": "2026-11-21T03:09:33.817Z"
+  },
+  "vars": [
+    "input",
+    "row_id"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 1,
+    "cache": false
+  }
+}

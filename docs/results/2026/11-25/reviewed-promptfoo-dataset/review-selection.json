@@ -1,0 +1,22 @@
+{
+  "schema": "open-evals-candidate-dataset-revision-request-v1",
+  "expected_candidate_fingerprint": "10a67e436c8567d60d53b9f5699c0d152ccb23383fa5eb6a8753d5cf0e66f061",
+  "dataset_name": "promptfoo-fixture",
+  "dataset_key": "reviewed-promptfoo-support",
+  "source": {
+    "ref": "fixtures/promptfoo/reviewed-support",
+    "version": "fixture:2026-11-25",
+    "license": "fixture-only"
+  },
+  "prompt_package_checksum": "",
+  "sensitivity": "internal",
+  "approval": {
+    "creator": "fixture-author",
+    "reviewer": "fixture-reviewer",
+    "approved_at": "2026-11-25T10:00:00Z"
+  },
+  "rows": [
+    {"row_id": "fail", "expected": "Reviewed fixture answer"},
+    {"row_id": "labeled"}
+  ]
+}

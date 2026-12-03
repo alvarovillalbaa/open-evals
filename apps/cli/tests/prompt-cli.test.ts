@@ -101,12 +101,13 @@ describe("prompt CLI", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("returns nonzero instead of fictional outcomes for every unfinished command", async () => {
-    for (const command of ["login", "eval status", "eval cancel", "eval export", "calibration run", "benchmark import", "optimize start", "optimize status", "experiment status", "release promote", "release rollback"]) {
-      const result = await invoke([...command.split(" "), "--json"]);
-      expect(result).toMatchObject({ code: 1, stdout: "" });
-      expect(JSON.parse(result.stderr)).toEqual({ ok: false, error: "command_not_implemented" });
-    }
+  it("requires login email and destination before reading credentials", async () => {
+    const missingEmail = await invoke(["login", "--json"]);
+    const missingOutput = await invoke(["login", "--email", "fixture@example.test", "--json"]);
+    expect(missingEmail).toMatchObject({ code: 1, stdout: "" });
+    expect(missingOutput).toMatchObject({ code: 1, stdout: "" });
+    expect(JSON.parse(missingEmail.stderr)).toEqual({ ok: false, error: "missing_required_flag", option: "--email" });
+    expect(JSON.parse(missingOutput.stderr)).toEqual({ ok: false, error: "missing_required_flag", option: "--out" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -225,32 +226,37 @@ describe("prompt CLI", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("fails real ingest on HTTP errors without consuming the private failure body", async () => {
+  it("keeps retired trace-file ingestion off the CLI and makes no network request", async () => {
     await writeFile(path("traces.jsonl"), '{"id":"authored-trace"}\n');
-    const failure = json({ error: "private-ingest-detail" }, 401);
-    reply(() => failure);
     const result = await invoke(["ingest", "file", "--file", path("traces.jsonl"), "--api-key", "flag-key", "--json"], { OPEN_EVALS_API_KEY: "env-key" });
     expect(result.code).toBe(1);
-    expect(JSON.parse(result.stderr)).toEqual({ ok: false, error: "http_request_failed", status: 401 });
-    expect(requestAt().headers.get("authorization")).toBe("Bearer flag-key");
-    expect(failure.bodyUsed).toBe(false);
-    expect(result.stderr).not.toContain("private-ingest-detail");
+    expect(JSON.parse(result.stderr)).toEqual({ ok: false, error: "unknown_command" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.stderr).not.toContain("flag-key");
   });
 
-  it("preserves real eval aliases and sends their authored payloads through the SDK", async () => {
-    const payload = { targetId: "target", datasetVersionIds: ["dataset"] };
-    const file = await jsonFile("eval.json", payload);
-    reply(() => json({ id: "server-run", status: "queued" }));
-    for (const command of ["eval run", "scenario run", "benchmark run"]) {
-      const result = await invoke([...command.split(" "), "--file", file, "--json"], { OPEN_EVALS_API_KEY: "env-key" });
-      expect(result.code).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({ id: "server-run", status: "queued" });
-    }
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    for (let index = 0; index < 3; index++) {
-      expect(requestAt(index)).toMatchObject({ url: `${endpoint}/api/v1/eval-runs`, body: payload });
-      expect(requestAt(index).headers.get("authorization")).toBe("Bearer env-key");
-    }
+  it("sends the authored workspace run request through the eval SDK", async () => {
+    const payload = {
+      schemaVersion: "workspace-engine-run-request-v1",
+      runId: "00000000-0000-4000-8000-000000000001",
+      datasetVersionId: "dataset",
+      evalSet: "verified-output",
+      threshold: 100,
+      evaluators: [{ name: "valid-json", metric_id: "json_valid", threshold: 100 }],
+      outputs: [{ rowId: "row-1", output: "{}" }],
+    };
+    const file = path("eval.json");
+    const authored = "\ufeff" + JSON.stringify(payload, null, 2) + "\n";
+    await writeFile(file, authored);
+    reply(() => json({ schema: "open-evals-engine-run-v1", decision: "pass" }));
+    const result = await invoke(["eval", "run", "--file", file, "--json"], { OPEN_EVALS_API_KEY: "env-key" });
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ schema: "open-evals-engine-run-v1", decision: "pass" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${endpoint}/api/v1/eval-runs`);
+    expect(init.body).toBe(authored);
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer env-key");
   });
 
   it("rejects invalid eval JSON before network and fails non-JSON successful responses", async () => {
@@ -258,6 +264,10 @@ describe("prompt CLI", () => {
     const invalid = await invoke(["eval", "run", "--file", path("invalid.json"), "--json"]);
     expect(JSON.parse(invalid.stderr)).toEqual({ ok: false, error: "input_json_invalid" });
     expect(invalid.code).toBe(1);
+    await writeFile(path("invalid.json"), '{"outputs":[{"rowId":"a","rowId":"b"}]}');
+    const duplicate = await invoke(["eval", "run", "--file", path("invalid.json"), "--json"]);
+    expect(duplicate.code).toBe(1);
+    expect(JSON.parse(duplicate.stderr)).toEqual({ ok: false, error: "input_json_invalid" });
     expect(fetchMock).not.toHaveBeenCalled();
     const file = await jsonFile("valid.json", { targetId: "target" });
     reply(() => new Response("not JSON", { status: 200 }));

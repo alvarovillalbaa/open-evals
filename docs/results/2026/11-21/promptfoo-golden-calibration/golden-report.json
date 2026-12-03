@@ -1,0 +1,126 @@
+{
+  "decision": "fail",
+  "fingerprint": "cebf6418c071e85267b716049c883e36d25a7b484d397ab2fcd389c784e45257",
+  "input": {
+    "pairs": [
+      {
+        "baseline": {
+          "golden_view": "baseline",
+          "id": "baseline-1",
+          "instrument_sha256": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+          "rows": {
+            "r1": {
+              "evidence_sha256": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+              "value": 70
+            },
+            "r2": {
+              "evidence_sha256": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1",
+              "value": 70
+            }
+          },
+          "source_sha256": "973ab6fad53d11230af12d6e19ff5d7d30ecf12ad591e9da0b85b62b880fe887"
+        },
+        "candidate": {
+          "golden_view": "candidate",
+          "id": "candidate-1",
+          "instrument_sha256": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+          "rows": {
+            "r1": {
+              "evidence_sha256": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+              "value": 90
+            },
+            "r2": {
+              "evidence_sha256": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1",
+              "value": 90
+            }
+          },
+          "source_sha256": "ead76042b14d6859444b888733bc341b8539fc8b4f6cdd9e98a3b8afa42cc382"
+        }
+      },
+      {
+        "baseline": {
+          "golden_view": "baseline",
+          "id": "baseline-2",
+          "instrument_sha256": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+          "rows": {
+            "r1": {
+              "evidence_sha256": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+              "value": 70
+            },
+            "r2": {
+              "evidence_sha256": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1",
+              "value": 70
+            }
+          },
+          "source_sha256": "01404389a46c0f2c3977598014aa6c1bed4f634916a8c7741f461c6f1d712d32"
+        },
+        "candidate": {
+          "golden_view": "candidate",
+          "id": "candidate-2",
+          "instrument_sha256": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+          "rows": {
+            "r1": {
+              "evidence_sha256": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+              "value": 90
+            },
+            "r2": {
+              "evidence_sha256": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1",
+              "value": 90
+            }
+          },
+          "source_sha256": "2db4902cc33d1a0db3b4744d77b0134679edd5a024d6849cb419c91d89f28e07"
+        }
+      }
+    ],
+    "protocol": {
+      "check": "golden",
+      "dataset_sha256": "2effd9c3d63a79576c3a851e090ccfc5d96f868614a9472418b748c46c98be7a",
+      "instruments": {
+        "baseline": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+        "candidate": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817"
+      },
+      "rows": {
+        "r1": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+        "r2": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1"
+      },
+      "runs": [
+        {
+          "baseline": "baseline-1",
+          "candidate": "candidate-1"
+        },
+        {
+          "baseline": "baseline-2",
+          "candidate": "candidate-2"
+        }
+      ],
+      "schema": "open-evals-paired-calibration-promptfoo-golden-protocol-v1",
+      "threshold": 5
+    },
+    "protocol_fingerprint": "441e0b295bd94151a7f3ba618ef83cae0ca43bda582fe7112d4fee608e2c5356"
+  },
+  "reports": [
+    {
+      "final_decision": "hard_fail",
+      "improved_rows": [
+        "r1",
+        "r2"
+      ],
+      "mean_delta": 20,
+      "paired_rows": 2,
+      "reason": "expected_improved_rows",
+      "status": "failed"
+    },
+    {
+      "final_decision": "hard_fail",
+      "improved_rows": [
+        "r1",
+        "r2"
+      ],
+      "mean_delta": 20,
+      "paired_rows": 2,
+      "reason": "expected_improved_rows",
+      "status": "failed"
+    }
+  ],
+  "schema": "open-evals-paired-calibration-v1"
+}

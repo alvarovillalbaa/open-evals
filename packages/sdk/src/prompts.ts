@@ -1,8 +1,11 @@
 import {
-  promptDraftInputFromVersion, stableStringify, validatePromptDraftInput,
+  preparePromptExperimentAssignment, promptDraftInputFromVersion, readPromptExperimentPlan, stableStringify, textHash, validatePromptDraftInput,
   type InstructionDetailDTO, type PromptDraftInput, type PromptDraftPreview,
+  type PromptExperimentExposure, type PromptExperimentPlan,
   type PromptVersion, type StoredVersionDTO, type VersionSummary
 } from "@open-evals/core";
+
+import { normalizeHttpEndpoint } from "./http-endpoint.ts";
 
 export interface PromptRequestOptions { signal?: AbortSignal }
 export interface CreatePromptDefinitionInput { readonly id: string; readonly stableKey: string; readonly targetId?: string }
@@ -28,6 +31,14 @@ export interface PromptResolution {
   readonly compiledText: string;
   readonly contentHash: string;
 }
+export interface PromptExperimentResolveInput {
+  readonly assignmentUnitId: string;
+  readonly requestId: string;
+}
+export type PromptExperimentResolution =
+  | { readonly exposure: Readonly<PromptExperimentExposure>; readonly replayed: true }
+  | { readonly exposure: Readonly<PromptExperimentExposure>; readonly replayed: false;
+      readonly prompt: { readonly definitionId: string; readonly compiledText: string } };
 
 const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_JSON_NODES = 1_000_000;
@@ -36,7 +47,7 @@ const LOCAL_CODES = ["prompt_endpoint_invalid", "prompt_request_invalid", "promp
 const BACKEND_CODES = new Set([
   "authentication_required", "invalid_session", "invalid_session_signature", "session_expired", "api_key_invalid",
   "workspace_role_forbidden:viewer", "workspace_role_forbidden:editor", "api_key_scope_forbidden:prompts:read",
-  "api_key_scope_forbidden:prompts:write", "instruction_project_key_required", "instruction_authoring_forbidden",
+  "api_key_scope_forbidden:prompts:write", "api_key_scope_forbidden:experiments:write", "instruction_project_key_required", "instruction_authoring_forbidden",
   "prompt_definition_object_required", "prompt_definition_fields_invalid", "prompt_target_required", "prompt_workspace_not_found",
   "prompt_target_not_found", "prompt_definition_identity_conflict", "prompt_definition_not_found", "prompt_version_not_found",
   "prompt_version_identity_conflict", "prompt_base_version_not_found", "prompt_base_version_required", "prompt_base_version_read_only",
@@ -45,7 +56,9 @@ const BACKEND_CODES = new Set([
   "prompt_prepared_version_invalid", "prompt_identity_conflict", "prompt_version_selection_ambiguous", "prompt_resolution_object_required",
   "prompt_resolution_fields_invalid", "prompt_definition_identity_required", "prompt_definition_ambiguous", "prompt_versions_not_found",
   "prompt_no_active_version", "resolved_prompt_version_not_found", "resolved_prompt_version_not_servable", "instruction_request_too_large",
-  "invalid_json_body", "json_content_type_required", "json_body_required", "database_unavailable", "instruction_request_failed"
+  "invalid_json_body", "json_content_type_required", "json_body_required", "database_unavailable", "instruction_request_failed",
+  "prompt_experiment_not_found", "prompt_experiment_not_approved", "prompt_experiment_plan_conflict", "prompt_experiment_scope_conflict",
+  "prompt_experiment_assignment_closed", "prompt_experiment_exposure_conflict", "prompt_experiment_version_conflict",
 ]);
 const SAFE_CODES = new Set([...LOCAL_CODES, ...BACKEND_CODES]);
 
@@ -63,14 +76,8 @@ export class OpenEvalsHttpError extends Error {
 }
 
 export function normalizePromptEndpoint(endpoint: string): string {
-  try {
-    if (typeof endpoint !== "string" || !endpoint || endpoint.length > 4096 || endpoint.trim() !== endpoint
-      || !/^https?:\/\//i.test(endpoint) || /[\\\u0000-\u0020\u007f]/.test(endpoint)) throw new Error();
-    const url = new URL(endpoint);
-    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password
-      || url.href.includes("?") || url.href.includes("#") || /^https?:\/\/[^/]*@/i.test(endpoint)) throw new Error();
-    return url.href.replace(/\/+$/, "");
-  } catch { throw new OpenEvalsHttpError(0, "prompt_endpoint_invalid"); }
+  try { return normalizeHttpEndpoint(endpoint); }
+  catch { throw new OpenEvalsHttpError(0, "prompt_endpoint_invalid"); }
 }
 
 export function parsePromptDefinitionDetail(value: unknown, expectedDefinitionId?: string, expectedVersionId?: string): InstructionDetailDTO {
@@ -175,7 +182,36 @@ export class PromptClient {
     return parsePromptResolution((await this.request("/api/v1/prompts/resolve", payload, options)).value);
   }
 
-  private async request(path: string, payload: unknown, options?: PromptRequestOptions, allowCreated = false): Promise<{ value: unknown; status: number }> {
+  async resolveExperimentPrompt(approved: PromptExperimentPlan, input: PromptExperimentResolveInput,
+    options?: PromptRequestOptions): Promise<PromptExperimentResolution> {
+    const plan = requestInput(() => readPromptExperimentPlan(jsonCopy(approved), approved.fingerprint));
+    const payload = requestInput(() => {
+      const fields = record(jsonCopy(input), ["assignmentUnitId", "requestId"]);
+      return { planFingerprint: plan.fingerprint, assignmentUnitId: identity(fields.assignmentUnitId), requestId: identity(fields.requestId) };
+    });
+    const reply = await this.request(`/api/v1/prompt-experiments/${encodeURIComponent(plan.design.id)}/resolve`,
+      payload, options, true, 128 * 1024);
+    return protocol<PromptExperimentResolution>(() => {
+      const result = record(jsonCopy(reply.value), ["exposure", "replayed", ...(reply.status === 201 ? ["prompt"] : [])]);
+      const received = record(result.exposure, ["requestId", "assignmentUnitId", "assignedAt", "experimentFingerprint",
+        "arm", "versionId", "promptSha256"]);
+      const exposure = {
+        requestId: payload.requestId,
+        ...preparePromptExperimentAssignment({ plan, planFingerprint: payload.planFingerprint,
+          assignmentUnitId: payload.assignmentUnitId, assignedAt: text(received.assignedAt, 24) }),
+      };
+      if (stableStringify(received) !== stableStringify(exposure) || result.replayed !== (reply.status === 200)) invalid();
+      if (reply.status === 200) return freeze({ exposure, replayed: true });
+      const prompt = record(result.prompt, ["definitionId", "compiledText"]);
+      const compiledText = text(prompt.compiledText, 16 * 1024);
+      if (prompt.definitionId !== plan.definitionId ||
+          new TextEncoder().encode(compiledText).length > 16 * 1024 || textHash(compiledText, 64) !== exposure.promptSha256) invalid();
+      return freeze({ exposure, replayed: false, prompt: { definitionId: plan.definitionId, compiledText } });
+    });
+  }
+
+  private async request(path: string, payload: unknown, options?: PromptRequestOptions, allowCreated = false,
+    responseLimit = MAX_BYTES): Promise<{ value: unknown; status: number }> {
     const endpoint = normalizePromptEndpoint(this.endpoint);
     const deadline = AbortSignal.timeout(30_000);
     let signal: AbortSignal;
@@ -202,7 +238,7 @@ export class PromptClient {
         await response.body?.cancel().catch(() => undefined);
         invalid();
       }
-      return { value: await readJson(response, MAX_BYTES), status: response.status };
+      return { value: await readJson(response, responseLimit), status: response.status };
     } catch (error) {
       if (options?.signal?.aborted) throw new OpenEvalsHttpError(0, "prompt_request_cancelled");
       if (deadline.aborted) throw new OpenEvalsHttpError(0, "prompt_request_timeout");

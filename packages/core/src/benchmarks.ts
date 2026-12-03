@@ -1,7 +1,48 @@
 import type { DatasetRow, EvalSetVersion, JsonValue } from "./types";
-import { stableHash } from "./hash";
+import { stableHash, textHash } from "./hash";
+import { parseJsonWithUniqueKeys } from "./strict-json";
 
 export type BenchmarkFamily = "gsm8k" | "bfcl";
+export const BENCHMARK_IMPORT_BYTES = 2 * 1024 * 1024;
+
+export interface BenchmarkSource {
+  sourceName: string;
+  version: string;
+  sourceSha256: string | null;
+}
+
+export class BenchmarkImportError extends Error {}
+
+/** Validate the public import before any workspace records are reserved. */
+export function prepareBenchmarkImport(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new BenchmarkImportError("benchmark_request_invalid");
+  const { family, version = "user-supplied", sourceName = "api-import", license = "user-supplied",
+    payload, sourceSha256 = null } = raw as Record<string, unknown>;
+  const validText = (value: unknown): value is string => typeof value === "string" && value.length > 0 &&
+    value.length <= 160 && value.trim() === value && !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(value);
+  if ((family !== "gsm8k" && family !== "bfcl") || !validText(version) || !validText(sourceName) ||
+    !validText(license) || (typeof payload !== "string" && !Array.isArray(payload))) {
+    throw new BenchmarkImportError("benchmark_request_invalid");
+  }
+  if (Object.hasOwn(raw, "sourceSha256")) {
+    if (typeof sourceSha256 !== "string" || !/^[a-f0-9]{64}$/.test(sourceSha256) || typeof payload !== "string" ||
+      /[\ud800-\udfff]/u.test(payload) ||
+      !["version", "sourceName", "license"].every(key => Object.hasOwn(raw, key))) {
+      throw new BenchmarkImportError("benchmark_source_pin_invalid");
+    }
+    if (textHash(payload, 64) !== sourceSha256) throw new BenchmarkImportError("benchmark_source_pin_mismatch");
+  }
+  const source: BenchmarkSource = { version, sourceName, sourceSha256: sourceSha256 as string | null };
+  try {
+    const result = importBenchmark({ family, version, sourceName, license, payload });
+    if (sourceSha256) {
+      result.datasetRows = result.datasetRows.map(row => ({ ...row, metadata: { benchmarkFamily: family, benchmarkVersion: version } }));
+    }
+    return { source, result };
+  } catch {
+    throw new BenchmarkImportError("benchmark_rows_invalid");
+  }
+}
 
 export interface BenchmarkImportRequest {
   family: BenchmarkFamily;
@@ -125,6 +166,7 @@ function benchmarkRow(family: BenchmarkFamily, version: string, index: number, i
 
 function parseRecords(payload: string | JsonValue[]): Record<string, JsonValue>[] {
   const raw = typeof payload === "string" ? parseText(payload) : payload;
+  if (!Array.isArray(raw)) throw new Error("benchmark_requires_rows");
   return raw.map((item, index) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error(`benchmark_row_must_be_object:${index}`);
     return item as Record<string, JsonValue>;
@@ -134,8 +176,8 @@ function parseRecords(payload: string | JsonValue[]): Record<string, JsonValue>[
 function parseText(payload: string): JsonValue[] {
   const trimmed = payload.trim();
   if (!trimmed) return [];
-  if (trimmed.startsWith("[")) return JSON.parse(trimmed) as JsonValue[];
-  return trimmed.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line) as JsonValue);
+  if (trimmed.startsWith("[")) return parseJsonWithUniqueKeys(trimmed) as JsonValue[];
+  return trimmed.split(/\r?\n/).filter(line => line.trim()).map((line) => parseJsonWithUniqueKeys(line) as JsonValue);
 }
 
 function requireString(record: Record<string, JsonValue>, keys: string[], index: number): string {

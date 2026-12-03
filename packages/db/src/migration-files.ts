@@ -1,0 +1,5 @@
+export const migrationFiles = [
+  "packages/db/migrations/0001_init.sql",
+  "packages/db/migrations/0002_hosted_integrations.sql",
+  "packages/db/migrations/0003_supabase_hosted_auth_rls.sql"
+];

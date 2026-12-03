@@ -1,0 +1,17 @@
+{
+  "request": {
+    "schema": "open-evals-dataset-preparation-request-v1",
+    "dataset": {
+      "name": "example",
+      "kind": "golden"
+    },
+    "source": {
+      "format": "yaml",
+      "sha256": "a5d60d24148d71006e5d8d13e3856db7e22609c50e0f0cc23738ccaaecf9bf79",
+      "text": "- id: 001\n  input:\n    query: café\n    pending: false\n    submitted: 2026-11-25\n  expected: \"false\"\n  metadata:\n    provenance: approved\n- id: 002\n  input: |-\n    Confirm the time.\n    Check the time zone.\n  expected: \"Unapproved answer\"\n"
+    },
+    "target_scope": null,
+    "include_golden_output": true
+  },
+  "expected_fingerprint": "6d629b69931795a4bd2110d441aefab80ae2a99335fa3cd635cf8d4c59b5b5e8"
+}

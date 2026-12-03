@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { withTransaction } from "./service";
+import { enginePrivateSet } from "./engine-run-profile";
 import { httpBounded, httpClock, httpHash, httpIso, httpKeys, httpObject, httpParseRaw,
   httpSame, httpStable, httpText, httpUuid, httpWithoutFingerprint } from "./http-eval-types";
 import type { EvalCompositionScope, EvalCompositionItemRef, EvalCompositionItemRecord,
@@ -292,6 +293,7 @@ async function list(kind: Kind, workspaceId: string) {
     const rows = (await client.query<MetadataRow>(`select ${metadataColumns(kind)} from ${s.parent} p ${statistics(kind)}
       left join lateral(select * from ${s.versions} where ${s.parentKey}=p.id order by version desc limit 1) v on true
       where p.workspace_id=$1 and (left(p.id,length($2))=$2 or exists(select 1 from ${s.versions} x where x.${s.parentKey}=p.id and x.${s.column}->>'schemaVersion'=$3))
+      ${kind === "set" ? `and not ${enginePrivateSet("p")}` : ""}
       order by p.name collate "C",p.id collate "C" limit 100`, [workspaceId, `custom_eval_${kind}_v2_`, `custom-eval-${kind}-storage-v2`])).rows;
     return rows.map(row => { const h = validateMetadata(kind, workspaceId, row), count = Number(row.count);
       if (!Number.isSafeInteger(count) || count !== h.version || row.minimum !== 1 || row.maximum !== count || h.name !== row.aggregateName) conflict();
@@ -312,7 +314,7 @@ export async function listCustomEvalSetVersionsV2(workspaceId: string): Promise<
   checkRead(workspaceId);
   return operation(() => withTransaction(async client => { await workspace(client, workspaceId);
     const rows = (await client.query<MetadataRow>(`select ${metadataColumns("set")} from eval_sets p ${statistics("set")}
-      join eval_set_versions v on v.eval_set_id=p.id where p.workspace_id=$1 and (
+      join eval_set_versions v on v.eval_set_id=p.id where p.workspace_id=$1 and not ${enginePrivateSet("p")} and (
         left(p.id,length('custom_eval_set_v2_'))='custom_eval_set_v2_' or left(v.id,length('custom_eval_set_version_v2_'))='custom_eval_set_version_v2_'
         or v.contract->>'schemaVersion' in ('custom-eval-set-storage-v2','custom-eval-set-record-v2','custom-eval-set-v2'))
       order by v.created_at desc,v.id collate "C" desc limit 101`, [workspaceId])).rows;

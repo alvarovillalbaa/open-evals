@@ -1,0 +1,767 @@
+{
+  "evalId": "eval-UDL-2026-11-21T03:22:17",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-21T03:22:17.828Z",
+    "prompts": [
+      {
+        "id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "raw": "Hello {{input}}",
+        "label": "Hello {{input}}",
+        "provider": "echo",
+        "metrics": {
+          "score": 2.68,
+          "testPassCount": 2,
+          "testFailCount": 2,
+          "testErrorCount": 0,
+          "assertPassCount": 2,
+          "assertFailCount": 2,
+          "totalLatencyMs": 14,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 4,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "greeting-rubric": 2.68
+          },
+          "namedScoresCount": {
+            "greeting-rubric": 4
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 4
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.92,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "greeting-rubric": 0.92
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "Decide whether the greeting meets the authorized reference criteria."
+              },
+              "pass": true,
+              "score": 0.92,
+              "reason": "Synthetic internal verdict.",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Case: Ada\nOutput: Hello Ada\nCriterion: Decide whether the greeting meets the authorized reference criteria."
+              }
+            }
+          ]
+        },
+        "id": "3819b971-2eb5-4bcb-8807-314e45dd08aa",
+        "latencyMs": 1,
+        "namedScores": {
+          "greeting-rubric": 0.92
+        },
+        "prompt": {
+          "raw": "Hello Ada",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Ada",
+          "raw": "Hello Ada",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.92,
+        "success": true,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "Decide whether the greeting meets the authorized reference criteria."
+            }
+          ],
+          "vars": {
+            "input": "Ada",
+            "row_id": "Ada"
+          },
+          "options": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Ada",
+          "row_id": "Ada"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 0.82,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "greeting-rubric": 0.82
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "Decide whether the greeting meets the authorized reference criteria."
+              },
+              "pass": true,
+              "score": 0.82,
+              "reason": "Synthetic internal verdict.",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Case: Bea\nOutput: Hello Bea\nCriterion: Decide whether the greeting meets the authorized reference criteria."
+              }
+            }
+          ]
+        },
+        "id": "92a68c4c-afc3-48f7-8131-64caafab6cc6",
+        "latencyMs": 13,
+        "namedScores": {
+          "greeting-rubric": 0.82
+        },
+        "prompt": {
+          "raw": "Hello Bea",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Bea",
+          "raw": "Hello Bea",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.82,
+        "success": true,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "Decide whether the greeting meets the authorized reference criteria."
+            }
+          ],
+          "vars": {
+            "input": "Bea",
+            "row_id": "Bea"
+          },
+          "options": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Bea",
+          "row_id": "Bea"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "Synthetic internal verdict.",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.74,
+          "reason": "Synthetic internal verdict.",
+          "namedScores": {
+            "greeting-rubric": 0.74
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "Decide whether the greeting meets the authorized reference criteria."
+              },
+              "pass": false,
+              "score": 0.74,
+              "reason": "Synthetic internal verdict.",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Case: Cleo\nOutput: Hello Cleo\nCriterion: Decide whether the greeting meets the authorized reference criteria."
+              }
+            }
+          ]
+        },
+        "id": "685dc5e6-6481-4b8d-a195-661a40f4fc11",
+        "latencyMs": 0,
+        "namedScores": {
+          "greeting-rubric": 0.74
+        },
+        "prompt": {
+          "raw": "Hello Cleo",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Cleo",
+          "raw": "Hello Cleo",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.74,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "Decide whether the greeting meets the authorized reference criteria."
+            }
+          ],
+          "vars": {
+            "input": "Cleo",
+            "row_id": "Cleo"
+          },
+          "options": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Cleo",
+          "row_id": "Cleo"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "Synthetic internal verdict.",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.2,
+          "reason": "Synthetic internal verdict.",
+          "namedScores": {
+            "greeting-rubric": 0.2
+          },
+          "namedScoreWeights": {
+            "greeting-rubric": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "assertion": {
+                "metric": "greeting-rubric",
+                "provider": "file://./fixture-judge.cjs",
+                "threshold": 0.8,
+                "type": "llm-rubric",
+                "value": "Decide whether the greeting meets the authorized reference criteria."
+              },
+              "pass": false,
+              "score": 0.2,
+              "reason": "Synthetic internal verdict.",
+              "tokensUsed": {
+                "total": 0,
+                "prompt": 0,
+                "completion": 0,
+                "cached": 0,
+                "numRequests": 0,
+                "completionDetails": {
+                  "reasoning": 0,
+                  "acceptedPrediction": 0,
+                  "rejectedPrediction": 0
+                }
+              },
+              "metadata": {
+                "renderedGradingPrompt": "Case: Dara\nOutput: Hello Dara\nCriterion: Decide whether the greeting meets the authorized reference criteria."
+              }
+            }
+          ]
+        },
+        "id": "3da0cbc6-786a-41e0-abd3-574e42ae5c65",
+        "latencyMs": 0,
+        "namedScores": {
+          "greeting-rubric": 0.2
+        },
+        "prompt": {
+          "raw": "Hello Dara",
+          "label": "Hello {{input}}",
+          "config": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          }
+        },
+        "promptId": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "Hello Dara",
+          "raw": "Hello Dara",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0.2,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "greeting-rubric",
+              "provider": "file://./fixture-judge.cjs",
+              "threshold": 0.8,
+              "type": "llm-rubric",
+              "value": "Decide whether the greeting meets the authorized reference criteria."
+            }
+          ],
+          "vars": {
+            "input": "Dara",
+            "row_id": "Dara"
+          },
+          "options": {
+            "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+          },
+          "metadata": {}
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "Dara",
+          "row_id": "Dara"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      }
+    ],
+    "stats": {
+      "successes": 2,
+      "failures": 2,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 4,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 91,
+      "evaluationDurationMs": 91
+    }
+  },
+  "config": {
+    "tags": {},
+    "prompts": [
+      "Hello {{input}}"
+    ],
+    "providers": [
+      "echo"
+    ],
+    "tests": [
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "Decide whether the greeting meets the authorized reference criteria."
+          }
+        ],
+        "vars": {
+          "input": "Ada",
+          "row_id": "Ada"
+        }
+      },
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "Decide whether the greeting meets the authorized reference criteria."
+          }
+        ],
+        "vars": {
+          "input": "Bea",
+          "row_id": "Bea"
+        }
+      },
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "Decide whether the greeting meets the authorized reference criteria."
+          }
+        ],
+        "vars": {
+          "input": "Cleo",
+          "row_id": "Cleo"
+        }
+      },
+      {
+        "assert": [
+          {
+            "metric": "greeting-rubric",
+            "provider": "file://./fixture-judge.cjs",
+            "threshold": 0.8,
+            "type": "llm-rubric",
+            "value": "Decide whether the greeting meets the authorized reference criteria."
+          }
+        ],
+        "vars": {
+          "input": "Dara",
+          "row_id": "Dara"
+        }
+      }
+    ],
+    "env": {},
+    "defaultTest": {
+      "options": {
+        "rubricPrompt": "Case: {{ input }}\nOutput: {{ output }}\nCriterion: {{ rubric }}"
+      },
+      "vars": {},
+      "assert": [],
+      "metadata": {}
+    },
+    "outputPath": [
+      "results.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {}
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.121.17",
+    "nodeVersion": "v26.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-11-21T03:22:17.972Z",
+    "evaluationCreatedAt": "2026-11-21T03:22:17.828Z"
+  },
+  "vars": [
+    "input",
+    "row_id"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 1,
+    "cache": false
+  }
+}

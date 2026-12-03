@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { isTraceTimestamp } from "@open-evals/core";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { assertDatasetSnapshotBounds, loadDatasetSnapshot } from "./dataset-snapshots";
+import { ENGINE_PLAN_PREFIX, ENGINE_PRIVATE_PLAN, ENGINE_RUN_KEY_PREFIX, ENGINE_RUN_PROFILE,
+  SYSTEM_PLAN_PREFIX, SYSTEM_RUN_KEY_PREFIX, SYSTEM_RUN_PROFILE,
+  GYM_PLAN_PREFIX, GYM_RUN_KEY_PREFIX, GYM_RUN_PROFILE,
+  ENGINE_SET_PREFIX, ENGINE_SET_PROFILE, ENGINE_SET_VERSION_PREFIX, enginePrivateSet } from "./engine-run-profile";
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 type JsonRecord = Record<string, JsonValue>;
@@ -422,6 +429,7 @@ export async function listRunBatches(workspaceId: string): Promise<RunBatchSumma
       where run_plans.workspace_id = $1
         and run_plans.resolved_plan ->> 'schemaVersion' is distinct from 'provided-output-run-record-v1'
         and not ${HTTP_PRIVATE_PLAN}
+        and not ${ENGINE_PRIVATE_PLAN}
       group by run_plans.id, run_plans.fingerprint
       order by min(eval_runs.created_at) desc nulls last, run_plans.created_at desc
     `,
@@ -482,6 +490,7 @@ export async function getRunBatch(workspaceId: string, batchId: string): Promise
       where run_plans.workspace_id = $1 and run_plans.id = $2
         and run_plans.resolved_plan ->> 'schemaVersion' is distinct from 'provided-output-run-record-v1'
         and not ${HTTP_PRIVATE_PLAN}
+        and not ${ENGINE_PRIVATE_PLAN}
       group by run_plans.id, run_plans.fingerprint, run_plans.resolved_plan, run_plans.created_at
     `,
     [workspaceId, batchId]
@@ -580,7 +589,9 @@ export async function listScenarios(workspaceId: string): Promise<ScenarioCatalo
         from eval_sets
         left join eval_set_versions on eval_set_versions.eval_set_id = eval_sets.id
         where eval_sets.workspace_id = $1
-          and (left(eval_sets.id,length('custom_eval_set_v2_')) <> 'custom_eval_set_v2_' and left(eval_sets.id,length('custom_eval_set_v3_'))<>'custom_eval_set_v3_')
+          and not ${enginePrivateSet("eval_sets")}
+          and left(eval_sets.id,length('custom_eval_set_v2_')) <> 'custom_eval_set_v2_'
+          and left(eval_sets.id,length('custom_eval_set_v3_')) <> 'custom_eval_set_v3_'
           and not exists (select 1 from eval_set_versions private_version
             left join eval_set_item_versions private_member on private_member.eval_set_version_id=private_version.id
             left join eval_item_versions private_item on private_item.id=private_member.eval_item_version_id
@@ -725,9 +736,10 @@ export async function persistTraceImport(workspaceId: string, result: ImportBatc
       ]
     );
 
-    let persistedCount = 0;
+    const traces: CanonicalTraceLike[] = [];
     for (const trace of result.traces) {
       const safeProjectId = projectIds.has(trace.projectId ?? "") ? trace.projectId : projectIds.has(projectId ?? "") ? projectId : null;
+      const newTraceId = "tr_" + shortHash([workspaceId, trace.source, trace.externalTraceId, trace.contentHash], 40);
       const inserted = await client.query<{ id: string }>(
         `
           insert into traces (
@@ -747,7 +759,7 @@ export async function persistTraceImport(workspaceId: string, result: ImportBatc
           returning id
         `,
         [
-          trace.id,
+          newTraceId,
           workspaceId,
           safeProjectId,
           trace.source,
@@ -777,8 +789,12 @@ export async function persistTraceImport(workspaceId: string, result: ImportBatc
           timestamp(trace.ingestedAt)
         ]
       );
-      if (inserted.rowCount) persistedCount += 1;
-      for (const span of trace.spans ?? []) {
+      // The content key can resolve to a legacy row whose original ID must survive replay.
+      const traceId = inserted.rows[0]?.id;
+      if (!traceId) throw new Error("trace_import_identity_missing");
+      const spans = trace.spans ?? [];
+      for (const span of spans) {
+        const newSpanId = "sp_" + shortHash([traceId, span.externalSpanId], 40);
         await client.query(
           `
             insert into spans (
@@ -796,8 +812,8 @@ export async function persistTraceImport(workspaceId: string, result: ImportBatc
             on conflict (trace_id, external_span_id) do nothing
           `,
           [
-            span.id,
-            trace.id,
+            newSpanId,
+            traceId,
             span.externalSpanId,
             span.parentSpanId ?? null,
             span.kind,
@@ -829,18 +845,141 @@ export async function persistTraceImport(workspaceId: string, result: ImportBatc
           ]
         );
       }
+      const savedSpans = spans.length ? (await client.query<{ id: string; external_span_id: string }>(
+        "select id, external_span_id from spans where trace_id = $1 and external_span_id = any($2)",
+        [traceId, spans.map(span => span.externalSpanId)]
+      )).rows : [];
+      const spanIds = new Map(savedSpans.map(row => [row.external_span_id, row.id]));
+      traces.push({ ...trace, id: traceId, spans: spans.map(span => {
+        const id = spanIds.get(span.externalSpanId);
+        if (!id) throw new Error("trace_import_span_identity_missing");
+        return { ...span, id, traceId };
+      }) });
     }
-    return { ...result, persisted: true, persistedCount };
+    return { ...result, traces, persisted: true, persistedCount: traces.length };
   });
 }
 
-export async function persistBenchmarkImport(workspaceId: string, result: BenchmarkImportLike) {
+type BenchmarkSource = { sourceName: string; version: string; sourceSha256: string | null };
+
+export async function getPinnedBenchmarkInputs(workspaceId: string, benchmarkVersionId: string) {
+  if (!/^benchmark_(?:gsm8k|bfcl)_[0-9a-f]{32}_[0-9a-f]{24}$/.test(benchmarkVersionId)) return undefined;
+  return withTransaction(async (client) => {
+    const [version] = (await client.query<{ benchmarkId: string; receipt: Record<string, unknown> | null }>(`
+      select b.id as "benchmarkId", v.metadata -> 'receipt' as receipt
+      from benchmark_versions v join benchmarks b on b.id = v.benchmark_id
+      where b.workspace_id = $1 and v.id = $2 for share of b, v`, [workspaceId, benchmarkVersionId])).rows;
+    if (!version?.receipt || version.receipt.sourceSha256 === null) return undefined;
+    const { receipt, benchmarkId } = version;
+    const { schema, sourceSha256, fingerprint, rowCount } = receipt;
+    const datasetId = `dataset_${benchmarkVersionId}`;
+    const datasetVersionId = `${datasetId}_v1`;
+    function conflict(): never {
+      throw Object.assign(new Error("benchmark_dataset_conflict"), { status: 409 });
+    }
+    if (schema !== "open-evals-benchmark-import-v1" || receipt.benchmarkId !== benchmarkId ||
+      receipt.benchmarkVersionId !== benchmarkVersionId || !benchmarkVersionId.startsWith(benchmarkId + "_") ||
+      receipt.datasetId !== datasetId || receipt.datasetVersionId !== datasetVersionId ||
+      typeof sourceSha256 !== "string" || !/^[0-9a-f]{64}$/.test(sourceSha256) ||
+      typeof fingerprint !== "string" || !/^[0-9a-f]{24}$/.test(fingerprint)) conflict();
+    const snapshot = await loadDatasetSnapshot(client, workspaceId, datasetVersionId, conflict);
+    if (!snapshot || snapshot.dataset.id !== datasetId || snapshot.dataset.kind !== "benchmark" ||
+      snapshot.version.fingerprint !== fingerprint || snapshot.rows.length !== rowCount ||
+      snapshot.rows.some(row => row.reviewStatus !== "golden" || typeof row.input !== "string" ||
+        row.id !== benchmarkRowId(datasetVersionId, row.rowKey))) conflict();
+    return {
+      schema: "open-evals-benchmark-inputs-v1", benchmarkVersionId, datasetVersionId, sourceSha256, importFingerprint: fingerprint,
+      rows: snapshot.rows.map(({ id, rowKey, input }) => ({ rowId: id, rowKey, input })),
+    };
+  });
+}
+
+function benchmarkRowId(datasetVersionId: string, rowKey: string) {
+  return `row_${shortHash(`${datasetVersionId}:${rowKey}`, 20)}`;
+}
+
+function scopeBenchmarkImport(workspaceId: string, result: BenchmarkImportLike, source: BenchmarkSource) {
+  const benchmarkId = `benchmark_${result.family}_${shortHash([workspaceId, result.family, source.sourceName], 32)}`;
+  const benchmarkVersionId = `${benchmarkId}_${shortHash(source.version, 24)}`;
+  const versionKey = shortHash(benchmarkVersionId, 32);
+  const evalSetId = `eval_set_benchmark_${versionKey}`;
+  return { ...result, benchmarkId, benchmarkVersionId, evalSet: {
+    ...result.evalSet, setId: evalSetId, id: `${evalSetId}_v1`,
+    // Each benchmark revision has its own evaluator parents, with SQL version 1.
+    itemVersions: result.evalSet.itemVersions.map((member, index) => {
+      const itemId = `eval_item_benchmark_${versionKey}_${index}`;
+      return { ...member, item: { ...member.item, itemId, id: `${itemId}_v1` } };
+    })
+  } };
+}
+
+export async function persistBenchmarkImport(workspaceId: string, input: BenchmarkImportLike, source?: BenchmarkSource) {
+  const result = source ? scopeBenchmarkImport(workspaceId, input, source) : input;
+  const datasetId = `dataset_${result.benchmarkVersionId}`;
+  const datasetVersionId = `${datasetId}_v1`;
+  const receipt = source && {
+    schema: "open-evals-benchmark-import-v1", ...source,
+    family: result.family, license: result.license, fingerprint: result.fingerprint, rowCount: result.datasetRows.length,
+    benchmarkId: result.benchmarkId, benchmarkVersionId: result.benchmarkVersionId,
+    datasetId, datasetVersionId, evalSetVersionId: result.evalSet.id,
+  };
+  const metadata = JSON.stringify({ limitations: result.limitations, fingerprint: result.fingerprint, ...(receipt && { receipt }) });
+  const resultWithReceipt = { ...result, persisted: true, ...(receipt && { receipt }) };
+  const onLegacyConflict = (columns: string) => source ? "" : `on conflict (${columns}) do nothing`;
+  const snapshotFailure = (status: number, code: string): never => {
+    throw Object.assign(new Error(code), { status });
+  };
+  const rowId = (key: string) => benchmarkRowId(datasetVersionId, key);
+  const pinnedRows = source?.sourceSha256 ? new Map(result.datasetRows.map(row => [row.id, row])) : undefined;
+  if (pinnedRows) {
+    if (pinnedRows.size > 100) snapshotFailure(422, "provided_output_dataset_size");
+    assertDatasetSnapshotBounds(result.datasetRows, snapshotFailure);
+  }
+  const assertExecutableSnapshot = async (client: PoolClient) => {
+    if (!pinnedRows) return;
+    const snapshot = await loadDatasetSnapshot(client, workspaceId, datasetVersionId, snapshotFailure);
+    if (!snapshot || snapshot.rows.length !== pinnedRows.size || snapshot.rows.some(row => {
+      const expected = pinnedRows.get(row.rowKey);
+      return !expected || row.id !== rowId(row.rowKey) || !isDeepStrictEqual(row.input, expected.input) ||
+        !row.expectedOutput.present || !isDeepStrictEqual(row.expectedOutput.value, expected.expectedOutput) ||
+        !isDeepStrictEqual(row.metadata, expected.metadata) || row.reviewStatus !== expected.reviewStatus ||
+        row.context.present || row.history.present || row.traceFixture.present;
+    })) snapshotFailure(409, "benchmark_dataset_conflict");
+  };
   return withTransaction(async (client) => {
     // Protect standalone private identities before the import can create any row or append membership.
-    await client.query("select id from workspaces where id=$1 for update", [workspaceId]);
+    const workspace = await client.query("select id from workspaces where id=$1 for update", [workspaceId]);
+    if (source) {
+      if (!workspace.rowCount) throw Object.assign(new Error("benchmark_workspace_not_found"), { status: 404 });
+      const [saved] = (await client.query<{ matches: boolean }>(`
+        select b.id = $9 and b.workspace_id = $2 and v.metadata = $3::jsonb and d.workspace_id = $2 and
+          dv.fingerprint = $5 and es.workspace_id = $2 and ev.fingerprint = $7 and
+          (select count(*) from dataset_rows where dataset_version_id = dv.id) = $8 as matches
+        from benchmark_versions v
+        join benchmarks b on b.id = v.benchmark_id
+        left join dataset_versions dv on dv.id = $4
+        left join datasets d on d.id = dv.dataset_id
+        left join eval_set_versions ev on ev.id = $6
+        left join eval_sets es on es.id = ev.eval_set_id
+        where v.id = $1`, [result.benchmarkVersionId, workspaceId, metadata, datasetVersionId,
+        result.fingerprint, result.evalSet.id, result.evalSet.fingerprint, result.datasetRows.length, result.benchmarkId])).rows;
+      if (saved) {
+        if (!saved.matches) throw Object.assign(new Error("benchmark_version_conflict"), { status: 409 });
+        await assertExecutableSnapshot(client);
+        return { ...resultWithReceipt, replayed: true };
+      }
+    }
     const sourceIds = [result.evalSet.setId,result.evalSet.id,...result.evalSet.itemVersions.flatMap(member => [member.item.itemId,member.item.id])];
-    const reserved = ["custom_eval_item_v2_","custom_eval_item_v3_","custom_eval_item_version_v2_","custom_eval_item_version_v3_","custom_eval_set_v2_","custom_eval_set_v3_","custom_eval_set_version_v2_","custom_eval_set_version_v3_"];
-    const profiles = ["custom-eval-item-storage-v2","custom-eval-item-storage-v3","custom-eval-item-record-v2","custom-eval-item-record-v3","custom-eval-item-v2","custom-eval-item-v3","custom-eval-set-storage-v2","custom-eval-set-storage-v3","custom-eval-set-record-v2","custom-eval-set-record-v3","custom-eval-set-v2","custom-eval-set-v3"];
+    const reserved = [
+      "custom_eval_item_v2_", "custom_eval_item_v3_", "custom_eval_item_version_v2_", "custom_eval_item_version_v3_",
+      "custom_eval_set_v2_", "custom_eval_set_v3_", "custom_eval_set_version_v2_", "custom_eval_set_version_v3_",
+      ENGINE_SET_PREFIX, ENGINE_SET_VERSION_PREFIX,
+    ];
+    const profiles = [
+      "custom-eval-item-storage-v2", "custom-eval-item-storage-v3", "custom-eval-item-record-v2", "custom-eval-item-record-v3",
+      "custom-eval-item-v2", "custom-eval-item-v3", "custom-eval-set-storage-v2", "custom-eval-set-storage-v3",
+      "custom-eval-set-record-v2", "custom-eval-set-record-v3", "custom-eval-set-v2", "custom-eval-set-v3", ENGINE_SET_PROFILE,
+    ];
     const inputProfiles = [(result.evalSet as unknown as Record<string,unknown>).schemaVersion,
       ...result.evalSet.itemVersions.flatMap(member => [(member.item as unknown as Record<string,unknown>).schemaVersion,member.item.config?.schemaVersion])];
     if (sourceIds.some(id => typeof id === "string" && reserved.some(prefix => id.startsWith(prefix)))
@@ -850,45 +989,44 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
     const owned = await client.query(`select p.id from eval_sets p left join eval_set_versions v on v.eval_set_id=p.id
       where (p.id=any($1::text[]) or v.id=any($1::text[])) and (
         (left(p.id,length('custom_eval_set_v2_'))='custom_eval_set_v2_' or left(p.id,length('custom_eval_set_v3_'))='custom_eval_set_v3_') or (left(v.id,length('custom_eval_set_version_v2_'))='custom_eval_set_version_v2_' or left(v.id,length('custom_eval_set_version_v3_'))='custom_eval_set_version_v3_')
-        or exists(select 1 from eval_set_versions x where x.eval_set_id=p.id and x.contract->>'schemaVersion' in ('custom-eval-set-storage-v2','custom-eval-set-storage-v3','custom-eval-set-record-v2','custom-eval-set-record-v3','custom-eval-set-v2','custom-eval-set-v3')))
+        or exists(select 1 from eval_set_versions x where x.eval_set_id=p.id and x.contract->>'schemaVersion' in ('custom-eval-set-storage-v2','custom-eval-set-storage-v3','custom-eval-set-record-v2','custom-eval-set-record-v3','custom-eval-set-v2','custom-eval-set-v3'))
+        or ${enginePrivateSet("p")})
       union all select p.id from eval_items p left join eval_item_versions v on v.eval_item_id=p.id
       where (p.id=any($1::text[]) or v.id=any($1::text[])) and (
         (left(p.id,length('custom_eval_item_v2_'))='custom_eval_item_v2_' or left(p.id,length('custom_eval_item_v3_'))='custom_eval_item_v3_') or (left(v.id,length('custom_eval_item_version_v2_'))='custom_eval_item_version_v2_' or left(v.id,length('custom_eval_item_version_v3_'))='custom_eval_item_version_v3_')
         or exists(select 1 from eval_item_versions x where x.eval_item_id=p.id and x.config->>'schemaVersion' in ('custom-eval-item-storage-v2','custom-eval-item-storage-v3','custom-eval-item-record-v2','custom-eval-item-record-v3','custom-eval-item-v2','custom-eval-item-v3'))) limit 1`, [sourceIds]);
     if (owned.rows.length) throw Object.assign(new Error("eval_composition_identity_conflict"), { status:409,code:"eval_composition_identity_conflict" });
-    await client.query(
+    const benchmark = await client.query(
       `
         insert into benchmarks (id, workspace_id, name, source, license)
         values ($1, $2, $3, $4, $5)
-        on conflict (id) do update
-        set name = excluded.name,
-            source = excluded.source,
-            license = excluded.license
+        on conflict (id) ${source
+          ? "do update set id = excluded.id where benchmarks.workspace_id = excluded.workspace_id"
+          : "do update set name = excluded.name, source = excluded.source, license = excluded.license"}
       `,
       [result.benchmarkId, workspaceId, result.family.toUpperCase(), result.family, result.license]
     );
+    if (source && !benchmark.rowCount) throw Object.assign(new Error("benchmark_scope_conflict"), { status: 409 });
     await client.query(
       `
         insert into benchmark_versions (id, benchmark_id, version, metadata, pass_rules)
         values ($1, $2, $3, $4::jsonb, $5::jsonb)
-        on conflict (id) do nothing
+        ${onLegacyConflict("id")}
       `,
       [
         result.benchmarkVersionId,
         result.benchmarkId,
-        result.benchmarkVersionId.replace(`${result.benchmarkId}_`, ""),
-        JSON.stringify({ limitations: result.limitations, fingerprint: result.fingerprint }),
+        source?.version ?? result.benchmarkVersionId.replace(`${result.benchmarkId}_`, ""),
+        metadata,
         JSON.stringify(result.evalSet.gates)
       ]
     );
 
-    const datasetId = `dataset_${result.benchmarkVersionId}`;
-    const datasetVersionId = `${datasetId}_v1`;
     await client.query(
       `
         insert into datasets (id, workspace_id, name, kind)
         values ($1, $2, $3, 'benchmark')
-        on conflict (id) do nothing
+        ${onLegacyConflict("id")}
       `,
       [datasetId, workspaceId, `${result.family.toUpperCase()} ${result.benchmarkVersionId}`]
     );
@@ -896,7 +1034,7 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
       `
         insert into dataset_versions (id, dataset_id, version, fingerprint)
         values ($1, $2, 1, $3)
-        on conflict (id) do nothing
+        ${onLegacyConflict("id")}
       `,
       [datasetVersionId, datasetId, result.fingerprint]
     );
@@ -905,10 +1043,10 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
         `
           insert into dataset_rows (id, dataset_version_id, row_key, input, expected_output, context, history, trace_fixture, metadata, review_status)
           values ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, $10)
-          on conflict (dataset_version_id, row_key) do nothing
+          ${onLegacyConflict("dataset_version_id, row_key")}
         `,
         [
-          `row_${shortHash(`${datasetVersionId}:${row.id}`, 20)}`,
+          rowId(row.id),
           datasetVersionId,
           row.id,
           JSON.stringify(row.input),
@@ -926,7 +1064,7 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
       `
         insert into eval_sets (id, workspace_id, name)
         values ($1, $2, $3)
-        on conflict (id) do nothing
+        ${onLegacyConflict("id")}
       `,
       [result.evalSet.setId, workspaceId, result.evalSet.name]
     );
@@ -934,7 +1072,7 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
       `
         insert into eval_set_versions (id, eval_set_id, version, contract, fingerprint)
         values ($1, $2, 1, $3::jsonb, $4)
-        on conflict (id) do nothing
+        ${onLegacyConflict("id")}
       `,
       [result.evalSet.id, result.evalSet.setId, JSON.stringify(result.evalSet), result.evalSet.fingerprint]
     );
@@ -944,7 +1082,7 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
         `
           insert into eval_items (id, workspace_id, name, type)
           values ($1, $2, $3, $4)
-          on conflict (id) do nothing
+          ${onLegacyConflict("id")}
         `,
         [itemVersion.item.itemId, workspaceId, itemVersion.item.name, itemVersion.item.type]
       );
@@ -952,7 +1090,7 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
         `
           insert into eval_item_versions (id, eval_item_id, version, output_schema, config, fingerprint)
           values ($1, $2, $3, $4::jsonb, $5::jsonb, $6)
-          on conflict (id) do nothing
+          ${onLegacyConflict("id")}
         `,
         [
           itemVersion.item.id,
@@ -967,17 +1105,24 @@ export async function persistBenchmarkImport(workspaceId: string, result: Benchm
         `
           insert into eval_set_item_versions (eval_set_version_id, eval_item_version_id, position, weight, criticality)
           values ($1, $2, $3, $4, $5)
-          on conflict (eval_set_version_id, eval_item_version_id) do nothing
+          ${onLegacyConflict("eval_set_version_id, eval_item_version_id")}
         `,
         [result.evalSet.id, itemVersion.item.id, index, itemVersion.weight, itemVersion.criticality]
       );
     }
-    return { ...result, persisted: true };
+    await assertExecutableSnapshot(client);
+    return { ...resultWithReceipt, ...(source && { replayed: false }) };
   });
 }
 
 export async function persistEvalRun(workspaceId: string, input: PersistedEvalRunInput) {
   const idempotencyKey = input.idempotencyKey ?? `eval_run:${input.plan.planFingerprint}`;
+  if (input.plan.id.startsWith(ENGINE_PLAN_PREFIX) || idempotencyKey.startsWith(ENGINE_RUN_KEY_PREFIX)
+    || input.plan.id.startsWith(SYSTEM_PLAN_PREFIX) || idempotencyKey.startsWith(SYSTEM_RUN_KEY_PREFIX)
+    || input.plan.id.startsWith(GYM_PLAN_PREFIX) || idempotencyKey.startsWith(GYM_RUN_KEY_PREFIX)
+    || [ENGINE_RUN_PROFILE, SYSTEM_RUN_PROFILE, GYM_RUN_PROFILE].includes(String((input.plan as unknown as Record<string, unknown>).schemaVersion))) {
+    throw Object.assign(new Error("engine_run_legacy_collision"), { status: 409 });
+  }
   return withTransaction(async (client) => {
     // Serialize with the immutable profile writer before any legacy upsert can touch its rows.
     await client.query("select id from workspaces where id = $1 for update", [workspaceId]);
@@ -999,6 +1144,11 @@ export async function persistEvalRun(workspaceId: string, input: PersistedEvalRu
       || ["http-target-eval-v1", "http-eval-plan-record-v1", "http-eval-plan-storage-v1", "http-target-eval-v2","http-target-eval-v3", "http-eval-plan-record-v2","http-eval-plan-record-v3", "http-eval-plan-storage-v2","http-eval-plan-storage-v3"].includes(String((input.plan as unknown as Record<string, unknown>).schemaVersion))) {
       throw Object.assign(new Error("http_eval_legacy_collision"), { status: 409 });
     }
+    const enginePlans = await client.query(`select id from run_plans where ${ENGINE_PRIVATE_PLAN} and
+      (id = $1 or fingerprint = $2 or id in (select run_plan_id from eval_runs
+        where id = $3 or (workspace_id = $4 and idempotency_key = $5)))`,
+      [input.plan.id, input.plan.planFingerprint, runId, workspaceId, idempotencyKey]);
+    if (enginePlans.rows.length) throw Object.assign(new Error("engine_run_legacy_collision"), { status: 409 });
     const planResult = await client.query<{ id: string }>(
       `
         insert into run_plans (id, workspace_id, resolved_plan, fingerprint)
@@ -1022,6 +1172,7 @@ export async function persistEvalRun(workspaceId: string, input: PersistedEvalRu
            and run_plans.resolved_plan #>> '{content,schemaVersion}' is distinct from 'http-target-eval-v2'
            and run_plans.resolved_plan #>> '{content,schemaVersion}' is distinct from 'http-target-eval-v3'
            and left(run_plans.id, length('http_eval_plan_')) <> 'http_eval_plan_'
+           and not ${ENGINE_PRIVATE_PLAN}
         returning id
       `,
       [input.plan.id, workspaceId, JSON.stringify(input.plan), input.plan.planFingerprint]
@@ -1122,6 +1273,7 @@ async function existingProjectIds(client: PoolClient, workspaceId: string, ids: 
 }
 
 function timestamp(value: string) {
+  if (isTraceTimestamp(value)) return value;
   if (/^\d{16,}$/.test(value)) {
     try {
       return new Date(Number(BigInt(value) / BigInt(1000000))).toISOString();

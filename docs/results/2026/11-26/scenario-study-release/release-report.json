@@ -1,0 +1,19 @@
+{
+  "calibrations": {},
+  "comparisons": {
+    "registered-comparison": {
+      "decision": "fail",
+      "kind": "scenario-study",
+      "source_fingerprint": "9ebdeb7e2678f1dc3dc9788e7ac310201048ba0e430babcd98518a7d09fe5118"
+    }
+  },
+  "decision": "fail",
+  "fingerprint": "3b7492d5c69a4c4d1115d2836fc62d4d4f4afd957a32db280918251ad504c006",
+  "impact_decision": "pass",
+  "impact_fingerprint": "70f57fb05f97891d1477977f4bac47c5514c2fbe233ea297cc6a7d69711b2094",
+  "missing_calibrations": [],
+  "missing_comparisons": [],
+  "plan_fingerprint": "aad730ddfb1be18b8c9d04d100e697488c6b29c3656e1a173c10c5f18de008f3",
+  "schema": "open-evals-release-evidence-report-v2",
+  "static_validation_paths": []
+}

@@ -1,7 +1,9 @@
-import { normalizeGenericTrace, type CanonicalTrace, type JsonValue } from "@open-evals/core";
-import type { InstructionDetailDTO, PromptDraftInput, PromptDraftPreview } from "@open-evals/core";
+import { isEngineRunId, normalizeGenericTrace, type CanonicalSpan, type CanonicalTrace, type JsonValue,
+  type WorkspaceSystemDraft } from "@open-evals/core";
+import type { InstructionDetailDTO, PromptDraftInput, PromptDraftPreview, PromptExperimentPlan } from "@open-evals/core";
+import { isLoopbackHttpEndpoint, isWorkspaceSessionCookie, normalizeHttpEndpoint } from "./http-endpoint";
 import { PromptClient, type CreatePromptDefinitionInput, type CreatePromptDefinitionResult, type PromptRequestOptions,
-  type PromptResolution, type PromptResolveInput, type PromptSaveResult } from "./prompts";
+  type PromptExperimentResolution, type PromptExperimentResolveInput, type PromptResolution, type PromptResolveInput, type PromptSaveResult } from "./prompts";
 export * from "./prompts";
 export * from "./harbor";
 
@@ -9,6 +11,48 @@ export interface OpenEvalsSdkOptions {
   endpoint?: string;
   apiKey?: string;
   flushIntervalMs?: number;
+}
+
+export interface EvaluationRequestOptions {
+  /** Raw Cookie header from an authorized workspace session in a server-side caller. */
+  sessionCookie?: string;
+  signal?: AbortSignal;
+}
+
+export interface WorkspaceSessionRequestOptions extends EvaluationRequestOptions {
+  sessionCookie: string;
+}
+
+function spanPayload(span: CanonicalSpan) {
+  const attributes = span.provider && span.attributes["gen_ai.system"] == null && span.attributes["llm.provider"] == null
+    ? { ...span.attributes, "gen_ai.system": span.provider }
+    : span.attributes;
+  return {
+    spanId: span.externalSpanId,
+    parentSpanId: span.parentSpanId,
+    name: span.name,
+    startTime: span.startedAt,
+    endTime: span.endedAt,
+    status: span.status,
+    error: span.error,
+    input: span.input,
+    output: span.output,
+    modelParameters: span.modelParameters,
+    messages: span.messages,
+    attributes,
+    events: span.events,
+    links: span.links,
+    promptVersionId: span.promptVersionId,
+    promptHash: span.promptHash,
+    rawSourceRef: span.rawSourceRef,
+  };
+}
+
+function tracePayload(trace: CanonicalTrace) {
+  const {
+    id, externalTraceId, canonicalSchemaVersion, contentHash, redactionState, ingestedAt, spans, ...observed
+  } = trace;
+  return { ...observed, traceId: externalTraceId, spans: spans.map(spanPayload) };
 }
 
 export class OpenEvalsClient {
@@ -32,7 +76,13 @@ export class OpenEvalsClient {
   }
 
   startSpan(trace: CanonicalTrace, span: JsonValue): CanonicalTrace {
-    const normalized = normalizeGenericTrace({ ...trace, spans: [...trace.spans, span] }, { source: trace.source });
+    const payload = tracePayload(trace);
+    const normalized = normalizeGenericTrace(
+      { ...payload, spans: [...payload.spans, span] },
+      { id: trace.id, source: trace.source }
+    );
+    const index = this.buffer.indexOf(trace);
+    if (index !== -1) this.buffer[index] = normalized;
     return normalized;
   }
 
@@ -87,14 +137,57 @@ export class OpenEvalsClient {
     return new PromptClient(this.endpoint, this.apiKey).resolvePromptJson(input, options);
   }
 
-  async evaluate(payload: JsonValue): Promise<Response> {
-    return this.post("/api/v1/eval-runs", payload);
+  resolveExperimentPrompt(plan: PromptExperimentPlan, input: PromptExperimentResolveInput,
+    options?: PromptRequestOptions): Promise<PromptExperimentResolution> {
+    return new PromptClient(this.endpoint, this.apiKey).resolveExperimentPrompt(plan, input, options);
+  }
+
+  async evaluate(payload: JsonValue, options?: EvaluationRequestOptions): Promise<Response> {
+    const path = "/api/v1/eval-runs";
+    const { sessionCookie, signal } = options ?? {};
+    if (sessionCookie === undefined) return this.post(path, payload, signal);
+    return this.workspaceRequest("POST", path, { sessionCookie, signal }, payload);
+  }
+
+  async startSystemRun(draft: WorkspaceSystemDraft, options: WorkspaceSessionRequestOptions): Promise<Response> {
+    return this.workspaceRequest("POST", "/api/v1/system-runs", options, draft);
+  }
+
+  async getSystemRun(runId: string, options: WorkspaceSessionRequestOptions): Promise<Response> {
+    if (!isEngineRunId(runId)) throw new Error("system_run_id_invalid");
+    return this.workspaceRequest("GET", `/api/v1/system-runs/${runId}`, options);
+  }
+
+  async compareSystemRuns(payload: JsonValue, options: WorkspaceSessionRequestOptions): Promise<Response> {
+    return this.workspaceRequest("POST", "/api/v1/system-runs/compare", options, payload);
+  }
+
+  private async workspaceRequest(method: "POST" | "GET", path: string, options: WorkspaceSessionRequestOptions,
+    payload?: JsonValue) {
+    const { sessionCookie, signal } = options ?? {};
+    if (!isWorkspaceSessionCookie(sessionCookie)) throw new Error("eval_session_cookie_invalid");
+
+    let endpoint: string;
+    try { endpoint = normalizeHttpEndpoint(this.endpoint); }
+    catch { throw new Error("eval_endpoint_invalid"); }
+    if (!endpoint.startsWith("https://") && !isLoopbackHttpEndpoint(endpoint)) {
+      throw new Error("eval_session_requires_https");
+    }
+    return fetch(endpoint + path, {
+      method,
+      headers: { cookie: sessionCookie, ...(method === "POST" ? { "content-type": "application/json" } : {}) },
+      body: method === "POST" ? JSON.stringify(payload) : undefined,
+      redirect: "error",
+      cache: "no-store",
+      signal,
+    });
   }
 
   async flush(): Promise<number> {
     const count = this.buffer.length;
     if (!count) return 0;
-    const response = await this.submitTraces(this.buffer.splice(0) as unknown as JsonValue[]);
+    const payload = this.buffer.splice(0).map(tracePayload);
+    const response = await this.submitTraces(payload as unknown as JsonValue[]);
     if (!response.ok) throw new Error(`open_evals_flush_failed:${response.status}`);
     return count;
   }
@@ -103,14 +196,15 @@ export class OpenEvalsClient {
     if (this.flushTimer) clearInterval(this.flushTimer);
   }
 
-  private async post(path: string, payload: JsonValue) {
+  private async post(path: string, payload: JsonValue, signal?: AbortSignal) {
     return fetch(`${this.endpoint}${path}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {})
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...(signal ? { signal } : {}),
     });
   }
 }
@@ -123,4 +217,5 @@ export const endSpan = (trace: CanonicalTrace, options?: OpenEvalsSdkOptions) =>
 export const resolvePrompt = (payload: JsonValue, options?: OpenEvalsSdkOptions) => new OpenEvalsClient(options).resolvePrompt(payload);
 export const recordExposure = (payload: JsonValue, options?: OpenEvalsSdkOptions) => new OpenEvalsClient(options).recordExposure(payload);
 export const recordOutcome = (payload: JsonValue, options?: OpenEvalsSdkOptions) => new OpenEvalsClient(options).recordOutcome(payload);
-export const evaluate = (payload: JsonValue, options?: OpenEvalsSdkOptions) => new OpenEvalsClient(options).evaluate(payload);
+export const evaluate = (payload: JsonValue, options?: OpenEvalsSdkOptions & EvaluationRequestOptions) =>
+  new OpenEvalsClient(options).evaluate(payload, options);

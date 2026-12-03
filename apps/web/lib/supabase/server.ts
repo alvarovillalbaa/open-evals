@@ -1,16 +1,16 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { getSupabasePublicConfig } from "./public-config";
 
 export function hasSupabaseConfig() {
-  return Boolean(supabaseUrl() && supabasePublishableKey());
+  return getSupabasePublicConfig() !== null;
 }
 
 export async function getSupabaseServerClient() {
-  const url = supabaseUrl();
-  const key = supabasePublishableKey();
-  if (!url || !key) return null;
+  const config = getSupabasePublicConfig();
+  if (!config) return null;
   const cookieStore = await cookies();
-  return createServerClient(url, key, {
+  return createServerClient(config.url, config.key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -24,12 +24,4 @@ export async function getSupabaseServerClient() {
       }
     }
   });
-}
-
-function supabaseUrl() {
-  return process.env.NEXT_PUBLIC_SUPABASE_URL;
-}
-
-function supabasePublishableKey() {
-  return process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 }

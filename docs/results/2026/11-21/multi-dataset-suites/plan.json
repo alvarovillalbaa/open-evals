@@ -1,0 +1,123 @@
+{
+  "agents": [
+    {
+      "dataset_pass_rate_threshold": 100,
+      "datasets": [
+        {
+          "dataset": "routine",
+          "dataset_kind": "synthetic_seed",
+          "eval_set": "approval",
+          "evaluators": [
+            {
+              "metric_id": "rouge_l",
+              "name": "reference",
+              "threshold": 90
+            }
+          ],
+          "rows": [
+            {
+              "expected": "approved",
+              "input": "Check the record",
+              "output": "approved",
+              "row_id": "review"
+            }
+          ],
+          "schema": "open-evals-engine-plan-v1",
+          "threshold": 80
+        },
+        {
+          "dataset": "edge",
+          "dataset_kind": "synthetic_seed",
+          "eval_set": "approval",
+          "evaluators": [
+            {
+              "metric_id": "rouge_l",
+              "name": "reference",
+              "threshold": 90
+            }
+          ],
+          "rows": [
+            {
+              "expected": "approved",
+              "input": "Check the record",
+              "output": "denied",
+              "row_id": "review"
+            }
+          ],
+          "schema": "open-evals-engine-plan-v1",
+          "threshold": 80
+        }
+      ],
+      "eval_set_threshold": 50,
+      "id": "approval",
+      "risk_profile": "critical_risk"
+    },
+    {
+      "dataset_pass_rate_threshold": 100,
+      "datasets": [
+        {
+          "dataset": "routine",
+          "dataset_kind": "synthetic_seed",
+          "eval_set": "lookup",
+          "evaluators": [
+            {
+              "metric_id": "rouge_l",
+              "name": "reference",
+              "threshold": 90
+            }
+          ],
+          "rows": [
+            {
+              "expected": "approved",
+              "input": "Check the record",
+              "output": "approved",
+              "row_id": "review"
+            }
+          ],
+          "schema": "open-evals-engine-plan-v1",
+          "threshold": 80
+        }
+      ],
+      "eval_set_threshold": 50,
+      "id": "lookup",
+      "risk_profile": "low_medium_risk_default"
+    },
+    {
+      "dataset_pass_rate_threshold": 100,
+      "datasets": [
+        {
+          "dataset": "routine",
+          "dataset_kind": "synthetic_seed",
+          "eval_set": "intake",
+          "evaluators": [
+            {
+              "metric_id": "rouge_l",
+              "name": "reference",
+              "threshold": 90
+            }
+          ],
+          "rows": [
+            {
+              "expected": "approved",
+              "input": "Check the record",
+              "output": "approved",
+              "row_id": "review"
+            }
+          ],
+          "schema": "open-evals-engine-plan-v1",
+          "threshold": 80
+        }
+      ],
+      "eval_set_threshold": 50,
+      "id": "intake",
+      "risk_profile": "high_risk"
+    }
+  ],
+  "policy": {
+    "ci_threshold": 80,
+    "criticality_thresholds": {},
+    "overall_threshold": 60
+  },
+  "schema": "open-evals-suite-plan-v1",
+  "suite_id": "synthetic-approval-suite"
+}

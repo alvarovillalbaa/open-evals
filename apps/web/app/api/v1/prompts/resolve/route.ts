@@ -55,17 +55,7 @@ export async function POST(request: Request) {
     if (definitions.length > 1) return instructionJson({ error: "prompt_definition_ambiguous" }, 409);
     const definition = definitions[0];
     if (!definition) return instructionJson({ error: "prompt_definition_not_found" }, 404);
-    const versions = await queryRows<{ id: string; compiledText: string; contentHash: string; status: string; createdAt: Date }>(
-      `
-        select id, compiled_text as "compiledText", content_hash as "contentHash", status, created_at as "createdAt"
-        from prompt_versions
-        where prompt_definition_id = $1
-        order by created_at asc, id
-      `,
-      [definition.id]
-    );
-    if (!versions.length) return instructionJson({ error: "prompt_versions_not_found" }, 404);
-    const baseline = versions.find((version) => version.status === "active");
+    // Read release pointers before version statuses. Promotion makes the candidate servable in the same commit.
     const releases = await queryRows<{
       id: string;
       definitionId: string;
@@ -89,6 +79,17 @@ export async function POST(request: Request) {
       `,
       [definition.id]
     );
+    const versions = await queryRows<{ id: string; compiledText: string; contentHash: string; status: string; createdAt: Date }>(
+      `
+        select id, compiled_text as "compiledText", content_hash as "contentHash", status, created_at as "createdAt"
+        from prompt_versions
+        where prompt_definition_id = $1
+        order by created_at asc, id
+      `,
+      [definition.id]
+    );
+    if (!versions.length) return instructionJson({ error: "prompt_versions_not_found" }, 404);
+    const baseline = versions.find((version) => version.status === "active");
     const resolved = resolvePromptRelease({
       definitionId: definition.id,
       releases,

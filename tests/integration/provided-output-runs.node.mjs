@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { createRequire } from "node:module";
+import { delimiter } from "node:path";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
+import { extractPortableCli } from "./portable-workspace-cli.mjs";
 
 // Authored, UNRUN T3 owner-SQL checks; no HTTP/Auth/RLS/browser/provider claim.
 // Deliberate invocation: node --import tsx --test tests/integration/provided-output-runs.node.mjs
@@ -50,7 +56,7 @@ async function verifyDatabase() {
   assert.equal(rows.length, 1); assert.equal(rows[0].name, databaseName); assert.equal(rows[0].marker, DATABASE_MARKER);
   assert.equal(rows[0].owned, true); assert.ok(["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(rows[0].address), "actual server must be loopback");
   const required = ["users", "workspaces", "workspace_memberships", "datasets", "dataset_versions", "dataset_rows", "eval_sets", "eval_set_versions",
-    "eval_items", "eval_item_versions", "eval_set_item_versions", "run_plans", "eval_runs", "run_samples", "eval_results", "gate_results", "audit_events"];
+    "eval_items", "eval_item_versions", "eval_set_item_versions", "run_plans", "eval_runs", "run_samples", "eval_results", "gate_results", "audit_events", "workflow_runs"];
   const tables = (await inspector.query("select name, to_regclass('public.' || name)::text as relation from unnest($1::text[]) name", [required])).rows;
   assert.equal(tables.length, required.length); assert.ok(tables.every(row => row.name === row.relation), "externally migrated schema required");
 }
@@ -374,6 +380,528 @@ describe("provided-output persistence [tier3; authored UNRUN]", { concurrency: f
       assert.equal(error.status, 409); assert.equal(error.message, "provided_output_legacy_collision"); return true;
     });
     assert.deepEqual(await read(p.request.draft.runId), saved.record); assert.deepEqual(await profileCounts(), beforeCounts);
+  });
+
+  test("engine profile preserves Python bytes and reserves its workspace identities", async () => {
+    const engine = await import("../../packages/db/src/engine-runs.ts");
+    const sets = await import("../../packages/db/src/engine-eval-sets.ts");
+    const { prepareWorkspaceEngineDraft, buildWorkspaceEnginePlan, prepareEngineEvalSetDraft, prepareEngineEvalSetDefinition } =
+      await import("../../packages/core/src/workspace-engine-run.ts");
+    const { scope, foreignScope } = active();
+    const dataset = await seedDataset();
+    await inspector.query("update datasets set kind = 'golden' where id = $1 and workspace_id = $2", [dataset.id, scope.workspaceId]);
+    await inspector.query("update dataset_rows set review_status = 'golden', trace_fixture = null where dataset_version_id = $1", [dataset.versionId]);
+    const id = randomUUID();
+    const setDraft = prepareEngineEvalSetDraft({ schemaVersion: "workspace-engine-eval-set-draft-v1",
+      setId: randomUUID(), versionId: randomUUID(), expectedVersionId: null, name: "golden-confirmation",
+      threshold: 80, evaluators: [{ name: "wording", metric_id: "rouge_l", threshold: 90 }] });
+    const python = (command, input) => spawnSync(process.env.OPEN_EVALS_PYTHON ?? "python3", ["-B", "-m", "open_evals_engine", command, "-"], {
+      env: { PYTHONPATH: fileURLToPath(new URL("../../python/open_evals_engine/src", import.meta.url)),
+        PATH: process.env.PATH, PYTHONDONTWRITEBYTECODE: "1" }, input: JSON.stringify(input), encoding: "utf8", timeout: 15_000,
+    });
+    const admission = python("validate-evaluators", { evaluators: setDraft.evaluators });
+    assert.equal(admission.status, 0, admission.stderr);
+    const definition = prepareEngineEvalSetDefinition(admission.stdout, setDraft);
+    const [first, retry] = await Promise.all([1, 2].map(() => sets.saveWorkspaceEngineEvalSet(scope, {
+      setId: setDraft.setId, versionId: setDraft.versionId, expectedVersionId: null, name: setDraft.name,
+      requestFingerprint: stableHash(setDraft, 64), definitionJson: stableStringify(definition),
+    })));
+    assert.deepEqual([first.replayed, retry.replayed].sort(), [false, true]);
+    assert.equal(await sets.getWorkspaceEngineEvalSetVersion(foreignScope.workspaceId, setDraft.setId, setDraft.versionId), undefined);
+    assert.deepEqual((await service.listScenarios(scope.workspaceId)).evalSets, []);
+    const ref = { setId: setDraft.setId, versionId: setDraft.versionId, fingerprint: first.record.fingerprint };
+    const draft = prepareWorkspaceEngineDraft({ schemaVersion: "workspace-engine-run-request-v2",
+      runId: id, datasetVersionId: dataset.versionId, evalSetVersion: ref,
+      outputs: dataset.rows.map(row => ({ rowId: row.id, output: "APPROVED reference" })) });
+    const source = await engine.getWorkspaceEngineDataset(scope.workspaceId, dataset.versionId);
+    assert.ok(source);
+    const plan = buildWorkspaceEnginePlan(draft, source.snapshot, definition);
+    const local = python("run", plan);
+    assert.equal(local.status, 0, local.stderr);
+    const receipt = { requestFingerprint: stableHash(draft, 64), datasetVersionId: dataset.versionId,
+      datasetSnapshotFingerprint: source.fingerprint, artifactJson: local.stdout };
+    const saves = await Promise.all([engine.saveWorkspaceEngineRun(scope, id, receipt, ref), engine.saveWorkspaceEngineRun(scope, id, receipt, ref)]);
+    assert.deepEqual(saves.map(row => row.replayed).sort(), [false, true]);
+    assert.equal((await engine.getWorkspaceEngineRun(scope.workspaceId, id)).artifactJson, local.stdout);
+    assert.equal(await engine.getWorkspaceEngineRun(foreignScope.workspaceId, id), undefined);
+    const stored = (await inspector.query("select id, fingerprint from run_plans where workspace_id = $1", [scope.workspaceId])).rows[0];
+    assert.equal(await service.getRunBatch(scope.workspaceId, stored.id), undefined);
+    assert.deepEqual(await service.listRunBatches(scope.workspaceId), []);
+    const legacy = { plan: { id: randomUUID(), planFingerprint: stored.fingerprint, sampleManifest: { rows: [] } }, results: [], gates: [] };
+    await assert.rejects(service.persistEvalRun(foreignScope.workspaceId, legacy), error => error.status === 409);
+    await inspector.query("update run_plans set resolved_plan = jsonb_set(resolved_plan, '{artifactJson}', to_jsonb('changed'::text)) where id = $1", [stored.id]);
+    await assert.rejects(engine.getWorkspaceEngineRun(scope.workspaceId, id), error => error.status === 409);
+  });
+
+  test("engine source-bound spans retain PostgreSQL provenance and reject a settlement changed during scoring", async t => {
+    const engine = await import("../../packages/db/src/engine-runs.ts");
+    const systems = await import("../../packages/db/src/system-runs.ts");
+    const { prepareWorkspaceSystemCase } = await import("../../packages/core/src/workspace-system-run.ts");
+    const { projectSystemToolTrace, readSystemPlan, runSystemArtifact, systemBindingReference } =
+      await import("../../packages/core/src/system-run.ts");
+    const { createWorkspaceEngineEvalSet } = await import("../../apps/web/lib/engine-eval-sets.ts");
+    const { createWorkspaceEngineRun, verifyWorkspaceEngineRun } = await import("../../apps/web/lib/engine-runs.ts");
+    const { scope, foreignScope } = active();
+    const auth = { workspaceId: scope.workspaceId, user: { id: scope.actorId } };
+    const dataset = await seedDataset();
+    await inspector.query("update datasets set kind = 'golden' where id = $1 and workspace_id = $2", [dataset.id, scope.workspaceId]);
+    await inspector.query("update dataset_rows set review_status = 'golden', trace_fixture = null where dataset_version_id = $1", [dataset.versionId]);
+    const snapshot = await engine.getWorkspaceEngineDataset(scope.workspaceId, dataset.versionId);
+    assert.ok(snapshot);
+    const graph = readSystemPlan({ schema: "open-evals-system-plan-v3", id: "postgres-span-fixture", concurrency: 1,
+      nodes: [{ id: "inspect", kind: "agent", adapter: "fixture", provider: "test", model: "fixture",
+        instructions: "Inspect the fixture", dependsOn: [], reads: [], receiveInput: true, output: { type: "string" },
+        toolEvidence: { argumentPaths: [] } }],
+      outputs: ["inspect"], checks: [{ id: "lookup", kind: "tool_count", node: "inspect", severity: "required",
+        tool: "lookup_status", minimum: 1, maximum: 1 }],
+    });
+    const driverPin = "e".repeat(64), reference = systemBindingReference(graph, driverPin);
+    const sources = [];
+    for (const row of snapshot.snapshot.rows) {
+      const draft = { schemaVersion: "workspace-system-run-request-v2", runId: randomUUID(),
+        datasetVersionId: dataset.versionId, rowId: row.id, systemId: graph.id,
+        bindingFingerprint: reference.bindingFingerprint, expectedInputFingerprint: stableHash(row.input, 64) };
+      const claim = await systems.claimWorkspaceSystemRun(scope, {
+        runId: draft.runId, datasetVersionId: draft.datasetVersionId, rowId: draft.rowId, requestFingerprint: stableHash(draft, 64),
+      }, datasetSnapshot => prepareWorkspaceSystemCase(draft, datasetSnapshot));
+      assert.equal(claim.claimed, true);
+      const artifact = await runSystemArtifact(graph, driverPin, JSON.parse(claim.workerRequestJson), {
+        async invoke({ node }) {
+          return { adapter: node.adapter, provider: node.provider, model: node.model, requestId: "fixture-" + row.id,
+            output: "private fixture answer",
+            toolTrace: projectSystemToolTrace(node, { complete: true, calls: [{ id: "lookup", tool: "lookup_status" }] }) };
+        },
+      });
+      assert.equal(artifact.decision, "pass");
+      const settled = await systems.settleWorkspaceSystemRun(scope, draft.runId, claim.claimToken, { artifactJson: JSON.stringify(artifact) });
+      assert.equal(settled.state, "completed");
+      sources.push({ runId: draft.runId, expectedArtifactFingerprint: artifact.fingerprint });
+    }
+    const loadSources = workspaceId => systems.getWorkspaceSystemSpanSources(workspaceId, sources.map(source => source.runId),
+      dataset.versionId, snapshot.fingerprint);
+    assert.deepEqual((await loadSources(scope.workspaceId)).map(row => row.rowId), snapshot.snapshot.rows.map(row => row.id));
+    await assert.rejects(loadSources(foreignScope.workspaceId), { status: 404, message: "engine_system_span_source_not_found" });
+
+    const token = "postgres-span-local-fixture-token-not-a-secret";
+    const worker = spawn(process.env.OPEN_EVALS_PYTHON ?? "python3", ["-P", "-B", "-m", "open_evals_engine", "serve", "--port", "0"], {
+      env: { PATH: process.env.PATH, PYTHONDONTWRITEBYTECODE: "1", OPEN_EVALS_ENGINE_TOKEN: token,
+        PYTHONPATH: process.env.OPEN_EVALS_TEST_ENGINE_PATH ?? fileURLToPath(new URL("../../python/open_evals_engine/src", import.meta.url)) },
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const stopped = once(worker, "exit");
+    t.after(async () => { if (worker.exitCode === null && worker.signalCode === null) worker.kill(); await stopped; });
+    const [ready] = await Promise.race([once(worker.stdout, "data", { signal: AbortSignal.timeout(5_000) }),
+      stopped.then(() => { throw new Error("engine worker exited before startup"); })]);
+    const address = /127\.0\.0\.1:\d+/.exec(String(ready))?.[0];
+    assert.ok(address);
+    const previous = new Map(["OPEN_EVALS_ENGINE_ORIGIN", "OPEN_EVALS_ENGINE_TOKEN"].map(key => [key, process.env[key]]));
+    Object.assign(process.env, { OPEN_EVALS_ENGINE_ORIGIN: "http://" + address, OPEN_EVALS_ENGINE_TOKEN: token });
+    t.after(() => { for (const [key, value] of previous) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+    const post = (path, body) => new Request("http://localhost/api/v1/" + path, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    const setId = randomUUID(), versionId = randomUUID(), runId = randomUUID();
+    const set = await createWorkspaceEngineEvalSet(auth, post("engine-eval-sets", {
+      schemaVersion: "workspace-engine-eval-set-draft-v1", setId, versionId, expectedVersionId: null,
+      name: "postgres-span", threshold: 100,
+      evaluators: [{ name: "lookup", metric_id: "trajectory_tool_used", threshold: 100, params: { tool: "lookup_status" } }],
+    }));
+    assert.equal(set.status, 201);
+    const { version } = await set.json();
+    const draft = { schemaVersion: "workspace-engine-run-request-v5", runId, datasetVersionId: dataset.versionId,
+      evalSetVersion: { setId, versionId, fingerprint: version.fingerprint },
+      unit: { kind: "trace_span", selector: { start_event_id: "node" } },
+      systemSource: { nodeId: "inspect", runs: sources } };
+    const run = value => createWorkspaceEngineRun(auth, post("eval-runs", value));
+
+    const [{ id: workflowId, output }] = (await inspector.query(`select id, output from workflow_runs
+      where workspace_id = $1 and workflow_id = 'workspace-system-run-storage-v1' and idempotency_key = $2`,
+    [scope.workspaceId, "workspace-system-run-v1:" + sources[0].runId])).rows;
+    const identity = createHash("sha256").update(JSON.stringify([scope.workspaceId, sources[0].runId])).digest("hex");
+    const [{ fingerprint: claimPin }] = (await inspector.query("select fingerprint from run_plans where workspace_id = $1 and id = $2",
+      [scope.workspaceId, "workspace_system_plan_" + identity])).rows;
+    const digest = text => createHash("sha256").update(text).digest("hex");
+    const rewritten = { ...output, artifactJson: output.artifactJson + "\n" };
+    rewritten.artifactSha256 = digest(rewritten.artifactJson);
+    rewritten.fingerprint = digest(JSON.stringify([claimPin, "completed", rewritten.artifactSha256]));
+    const replace = value => inspector.query("update workflow_runs set output = $3::jsonb where workspace_id = $1 and id = $2",
+      [scope.workspaceId, workflowId, JSON.stringify(value)]);
+    const savedAudits = async () => (await inspector.query(
+      "select count(*)::int as count from audit_events where workspace_id = $1 and action = 'engine.run.saved'",
+      [scope.workspaceId])).rows[0].count;
+    const counts = await profileCounts();
+    const audits = await savedAudits();
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, options) => {
+      const response = await originalFetch(url, options);
+      assert.equal(String(url), "http://" + address + "/v1/runs");
+      assert.equal(response.status, 200);
+      assert.equal((await replace(rewritten)).rowCount, 1);
+      return response;
+    };
+    try {
+      await assert.rejects(run(draft), { status: 409, message: "engine_system_span_source_changed" });
+      assert.equal(await engine.getWorkspaceEngineRun(scope.workspaceId, runId), undefined);
+      assert.deepEqual(await profileCounts(), counts);
+      assert.equal(await savedAudits(), audits);
+    } finally {
+      globalThis.fetch = originalFetch;
+      assert.equal((await replace(output)).rowCount, 1);
+    }
+    const [first, retry] = await Promise.all([run(draft), run({ ...draft, systemSource: { ...draft.systemSource, runs: [...sources].reverse() } })]);
+    assert.deepEqual([first.status, retry.status].sort(), [200, 201]);
+    const raw = await first.text();
+    assert.equal(await retry.text(), raw);
+    assert.equal((await engine.getWorkspaceEngineRun(scope.workspaceId, runId)).artifactJson, raw);
+    assert.equal(await savedAudits(), audits + 1);
+    const saved = JSON.parse(raw);
+    assert.equal(saved.decision, "pass");
+    assert.deepEqual(saved.plan.rows.map(row => row.observation_provenance.source_artifact_fingerprint),
+      sources.map(source => source.expectedArtifactFingerprint));
+    const verification = await verifyWorkspaceEngineRun(scope.workspaceId, runId,
+      post("engine-runs/" + runId + "/verify", { expectedArtifactFingerprint: saved.fingerprint }));
+    assert.deepEqual(await verification.json(), { runId, artifactFingerprint: saved.fingerprint, decision: "pass", verified: true });
+  });
+
+  test("engine calibrated release replays PostgreSQL records within the owning workspace", async t => {
+    const engine = await import("../../packages/db/src/engine-runs.ts");
+    const { prepareWorkspaceEngineDraft, buildWorkspaceEnginePlan } = await import("../../packages/core/src/workspace-engine-run.ts");
+    const { compareWorkspaceEngineRuns } = await import("../../apps/web/lib/engine-runs.ts");
+    const { scope, foreignScope } = active();
+    const dataset = await seedDataset();
+    await inspector.query("update datasets set kind = 'golden' where id = $1 and workspace_id = $2", [dataset.id, scope.workspaceId]);
+    await inspector.query("update dataset_rows set review_status = 'golden', trace_fixture = null where dataset_version_id = $1", [dataset.versionId]);
+    const source = await engine.getWorkspaceEngineDataset(scope.workspaceId, dataset.versionId);
+    assert.ok(source);
+
+    const executable = process.env.OPEN_EVALS_PYTHON ?? "python3";
+    const token = "postgres-release-comparison-local-fixture-token";
+    const env = { PATH: process.env.PATH, PYTHONDONTWRITEBYTECODE: "1", OPEN_EVALS_ENGINE_TOKEN: token,
+      PYTHONPATH: process.env.OPEN_EVALS_TEST_ENGINE_PATH ?? fileURLToPath(new URL("../../python/open_evals_engine/src", import.meta.url)) };
+    const command = (name, input, expectedStatus = 0) => {
+      const result = spawnSync(executable, ["-P", "-B", "-m", "open_evals_engine", name, "-"], {
+        env, input: JSON.stringify(input), encoding: "utf8", timeout: 15_000
+      });
+      assert.equal(result.status, expectedStatus, result.error?.message ?? result.stderr);
+      return result.stdout;
+    };
+    const target = "golden-confirmation";
+    const planArms = {}, readback = {};
+    for (const side of ["baseline", "candidate"]) {
+      const runId = randomUUID();
+      const draft = prepareWorkspaceEngineDraft({ schemaVersion: "workspace-engine-run-request-v1", runId,
+        datasetVersionId: dataset.versionId, evalSet: target, threshold: 80,
+        evaluators: [{ name: "wording", metric_id: "rouge_l", threshold: 90 }],
+        outputs: dataset.rows.map(row => ({ rowId: row.id, output: "APPROVED reference" })) });
+      const artifactJson = command("run", buildWorkspaceEnginePlan(draft, source.snapshot));
+      await engine.saveWorkspaceEngineRun(scope, runId, { requestFingerprint: stableHash(draft, 64), datasetVersionId: dataset.versionId,
+        datasetSnapshotFingerprint: source.fingerprint, artifactJson });
+      const saved = await engine.getWorkspaceEngineRun(scope.workspaceId, runId);
+      assert.equal(saved?.artifactJson, artifactJson);
+      assert.equal(await engine.getWorkspaceEngineRun(foreignScope.workspaceId, runId), undefined);
+      readback[side] = JSON.parse(saved.artifactJson);
+      planArms[side] = { kind: "engine", run_id: runId, behavior_checksum: stableHash(side, 64), result_fingerprint: readback[side].fingerprint };
+    }
+
+    const casePin = "1".repeat(64), beforePin = "2".repeat(64), afterPin = "3".repeat(64);
+    const pair = JSON.parse(command("calibration-pair-plan", {
+      schema: "open-evals-paired-calibration-protocol-v1", check: "stability", threshold: 5,
+      dataset_sha256: "4".repeat(64), rows: { fixture: casePin }, instruments: { baseline: beforePin, candidate: afterPin },
+      runs: [{ baseline: "before", candidate: "after" }]
+    }));
+    const suite = JSON.parse(command("calibration-suite-plan", {
+      schema: "open-evals-paired-calibration-suite-plan-v1", target, protocols: { wording: pair.fingerprint }
+    }));
+    const measures = value => ({ protocol: pair.protocol, protocol_fingerprint: pair.fingerprint, pairs: [{
+      baseline: { id: "before", source_sha256: "5".repeat(64), instrument_sha256: beforePin,
+        rows: { fixture: { evidence_sha256: casePin, value: 80 } } },
+      candidate: { id: "after", source_sha256: stableHash(value, 64), instrument_sha256: afterPin,
+        rows: { fixture: { evidence_sha256: casePin, value } } }
+    }] });
+    const calibrationFor = (value, expected) => {
+      const record = JSON.parse(command("calibration-pair-run", measures(value), expected));
+      return { plan: suite.plan, plan_fingerprint: suite.fingerprint, results: { wording: { record, fingerprint: record.fingerprint } } };
+    };
+    const plan = { schema: "open-evals-release-source-plan-v2", target, instrument_commit: "fixture-instrument",
+      instrument_checksum: afterPin, absolute_threshold: 80, maximum_regression: 0,
+      calibration_plan_fingerprint: suite.fingerprint, ...planArms };
+
+    const worker = spawn(executable, ["-P", "-B", "-m", "open_evals_engine", "serve", "--port", "0"], {
+      env, stdio: ["ignore", "pipe", "ignore"]
+    });
+    const stopped = once(worker, "exit");
+    t.after(async () => { if (worker.exitCode === null && worker.signalCode === null) worker.kill(); await stopped; });
+    const [ready] = await Promise.race([once(worker.stdout, "data", { signal: AbortSignal.timeout(5_000) }),
+      stopped.then(() => { throw new Error("engine worker exited before startup"); })]);
+    const address = /127\.0\.0\.1:\d+/.exec(String(ready))?.[0];
+    assert.ok(address);
+    const oldWorkerEnv = new Map(["OPEN_EVALS_ENGINE_ORIGIN", "OPEN_EVALS_ENGINE_TOKEN"].map(key => [key, process.env[key]]));
+    process.env.OPEN_EVALS_ENGINE_ORIGIN = `http://${address}`;
+    process.env.OPEN_EVALS_ENGINE_TOKEN = token;
+    t.after(() => { for (const [key, value] of oldWorkerEnv) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+
+    const state = async () => ({ counts: await profileCounts(), audits: (await inspector.query(
+      "select id, action, metadata_hash from audit_events where workspace_id = any($1::text[]) order by id", [active().workspaceIds]
+    )).rows });
+    const prior = await state();
+    const request = calibration => new Request("http://localhost/api/v1/engine-runs/compare", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, calibration })
+    });
+    for (const [calibration, expected] of [[null, "missing"], [calibrationFor(100, 3), "fail"], [calibrationFor(81, 0), "pass"]]) {
+      const response = await compareWorkspaceEngineRuns(scope.workspaceId, request(calibration));
+      assert.equal(response.status, 200);
+      const receipt = await response.json();
+      assert.equal(receipt.comparison.decision, "pass");
+      assert.equal(receipt.calibration.decision, expected);
+      assert.equal(receipt.decision, expected === "pass" ? "pass" : "fail");
+      const cli = JSON.parse(command("release-source-verify", {
+        record: receipt, sources: { ...readback, calibration }, expected_plan_fingerprint: stableHash(plan, 64)
+      }));
+      assert.equal(cli.fingerprint, receipt.fingerprint);
+    }
+    await assert.rejects(compareWorkspaceEngineRuns(foreignScope.workspaceId, request(null)),
+      error => error.status === 404 && error.message === "engine_release_run_not_found");
+    assert.deepEqual(await state(), prior);
+  });
+
+  test("system claims use one durable dispatch and preserve the worker artifact", async () => {
+    const system = await import("../../packages/db/src/system-runs.ts");
+    const { prepareWorkspaceSystemCase, readWorkspaceSystemDraft } = await import("../../packages/core/src/workspace-system-run.ts");
+    const { readSystemPlan, systemBindingReference, runSystemArtifact } = await import("../../packages/core/src/system-run.ts");
+    const { scope, foreignScope } = active();
+    const dataset = await seedDataset({ count: 1 });
+    await inspector.query("update datasets set kind = 'golden' where workspace_id = $1 and id = $2", [scope.workspaceId, dataset.id]);
+    await inspector.query("update dataset_rows set review_status = 'golden' where dataset_version_id = $1", [dataset.versionId]);
+    const plan = readSystemPlan({ schema: "open-evals-system-plan-v1", id: "fixture", concurrency: 1,
+      nodes: [{ id: "confirm", kind: "agent", adapter: "fixture", provider: "test", model: "fixture",
+        instructions: "Confirm the fixture", dependsOn: [], reads: [], receiveInput: true, output: { type: "string" } }], outputs: ["confirm"] });
+    const reference = systemBindingReference(plan, "a".repeat(64));
+    const request = readWorkspaceSystemDraft({ schemaVersion: "workspace-system-run-request-v1", runId: randomUUID(),
+      datasetVersionId: dataset.versionId, rowId: dataset.rows[0].id, systemId: reference.systemId,
+      bindingFingerprint: reference.bindingFingerprint });
+    const { runId, datasetVersionId, rowId } = request;
+    const selection = { runId, datasetVersionId, rowId, requestFingerprint: stableHash(request, 64) };
+    const reserve = () => system.claimWorkspaceSystemRun(scope, selection, snapshot => prepareWorkspaceSystemCase(request, snapshot));
+    const claims = await Promise.all([reserve(), reserve()]);
+    const claimed = claims.find(claim => claim.claimed);
+    assert.equal(claims.filter(claim => claim.claimed).length, 1);
+    assert.equal(claims.find(claim => !claim.claimed).view.state, "running");
+    assert.equal(await system.getWorkspaceSystemRun(foreignScope.workspaceId, runId), undefined);
+    const artifact = await runSystemArtifact(plan, reference.driverSha256, JSON.parse(claimed.workerRequestJson), {
+      invoke: async ({ node }) => ({ adapter: node.adapter, provider: node.provider, model: node.model, requestId: "local-fixture", output: "confirmed" })
+    });
+    const artifactJson = JSON.stringify(artifact);
+    await assert.rejects(system.settleWorkspaceSystemRun(scope, runId, randomUUID(), { artifactJson }), { status: 409 });
+    assert.deepEqual(await system.settleWorkspaceSystemRun(scope, runId, claimed.claimToken, { artifactJson }),
+      { state: "completed", artifactJson });
+    assert.deepEqual((await reserve()).view, { state: "completed", artifactJson });
+    assert.deepEqual(await service.listRunBatches(scope.workspaceId), []);
+    const row = (await inspector.query("select id, fingerprint from run_plans where workspace_id = $1", [scope.workspaceId])).rows[0];
+    assert.equal(await service.getRunBatch(scope.workspaceId, row.id), undefined);
+    const legacy = { plan: { id: randomUUID(), planFingerprint: row.fingerprint, sampleManifest: { rows: [] } }, results: [], gates: [] };
+    await assert.rejects(service.persistEvalRun(foreignScope.workspaceId, legacy), { status: 409 });
+    await inspector.query(`update workflow_runs set output = jsonb_set(output, '{artifactJson}', to_jsonb('changed'::text))
+      where workspace_id = $1`, [scope.workspaceId]);
+    await assert.rejects(system.getWorkspaceSystemRun(scope.workspaceId, runId), { status: 409 });
+  });
+
+  test("workspace system suites resume on their pinned worker through PostgreSQL without duplicate dispatch", async t => {
+    const { createWorkspaceSystemSuite, loadWorkspaceSystemSuite, stepWorkspaceSystemSuite, reportWorkspaceSystemSuite,
+      requestWorkspaceSystemSuiteCancellation }
+      = await import("../../apps/web/lib/system-suites.ts");
+    const { getWorkspaceSystemRun } = await import("../../packages/db/src/system-runs.ts");
+    const { readSystemPlan, replaySystemArtifact, systemBindingReference } = await import("../../packages/core/src/system-run.ts");
+    const portable = await extractPortableCli(t);
+    const fromArchive = name => import(pathToFileURL(portable.file(`open-evals-workers/apps/cli/src/system/${name}.mjs`)));
+    const { createSystemWorker } = await fromArchive("server");
+    const { attestSystemWorkerSource } = await fromArchive("runtime-identity");
+    const manifest = await readFile(portable.file("open-evals-workers/SHA256SUMS"));
+    const workerSourceSha256 = createHash("sha256").update(manifest).digest("hex");
+    const runtimeIntegrity = await attestSystemWorkerSource(workerSourceSha256);
+    const { scope, foreignScope } = active();
+    const dataset = await seedDataset({ count: 3 });
+    await inspector.query("update datasets set kind = 'golden' where workspace_id = $1 and id = $2", [scope.workspaceId, dataset.id]);
+    await inspector.query("update dataset_rows set review_status = 'golden' where dataset_version_id = $1", [dataset.versionId]);
+
+    const plan = readSystemPlan({ schema: "open-evals-system-plan-v2", id: "postgres-suite-fixture", concurrency: 1,
+      nodes: [{ id: "confirm", kind: "agent", adapter: "fixture", provider: "test", model: "fixture",
+        instructions: "Confirm the fixture", dependsOn: [], reads: [], receiveInput: true, output: { type: "string" } }],
+      outputs: ["confirm"], checks: [{ id: "confirmed", kind: "equals", severity: "required",
+        source: { kind: "node_output", node: "confirm", path: [] }, expected: "confirmed" }],
+    });
+    const reference = systemBindingReference(plan, "a".repeat(64));
+    const token = "postgres-suite-fixture-worker-token-only";
+    const started = Promise.withResolvers(), release = Promise.withResolvers();
+    let calls = 0;
+    const worker = createSystemWorker({ token, runtimeIntegrity, registry: { get(systemId, bindingFingerprint) {
+      assert.equal(systemId, reference.systemId);
+      assert.equal(bindingFingerprint, reference.bindingFingerprint);
+      return { plan, reference, async driver({ node }) {
+        const call = ++calls;
+        if (call === 2) started.resolve();
+        if (call <= 2) await release.promise;
+        return { adapter: node.adapter, provider: node.provider, model: node.model, requestId: "postgres-suite-fixture", output: "confirmed" };
+      } };
+    } } });
+    t.after(async () => {
+      release.resolve();
+      worker.closeAllConnections();
+      if (worker.listening) await new Promise(resolve => worker.close(resolve));
+    });
+    worker.listen(0, "127.0.0.1");
+    await once(worker, "listening");
+    const environment = {
+      OPEN_EVALS_SYSTEM_ORIGIN: `http://127.0.0.1:${worker.address().port}`, OPEN_EVALS_SYSTEM_TOKEN: token,
+      OPEN_EVALS_SYSTEM_GRANTS: JSON.stringify([{ workspaceId: scope.workspaceId,
+        systemId: reference.systemId, bindingFingerprint: reference.bindingFingerprint }]),
+      OPEN_EVALS_SYSTEM_WORKER_SOURCE_SHA256: workerSourceSha256,
+      PYTHONPATH: fileURLToPath(new URL("../../python/open_evals_engine/src", import.meta.url)),
+    };
+    const previous = new Map(Object.keys(environment).map(key => [key, process.env[key]]));
+    Object.assign(process.env, environment);
+    t.after(() => {
+      for (const [key, value] of previous) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    });
+
+    const auth = ({ workspaceId, actorId }) => ({ workspaceId, user: { id: actorId } });
+    const owner = auth(scope);
+    const executionId = randomUUID();
+    const base = "http://localhost/api/v1/system-suites";
+    const jsonPost = (url, body) => new Request(url, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+    const draft = { schemaVersion: "workspace-system-suite-draft-v2", executionId, maximumInvocations: 3,
+      stopPolicy: { batchSize: 2, stopOnUnreachableDataset: true },
+      agents: [{ systemId: reference.systemId, bindingFingerprint: reference.bindingFingerprint, riskProfile: "critical_risk",
+        evalSetThreshold: 100, datasetPassRateThreshold: 100,
+        datasets: [{ id: "golden", datasetVersionId: dataset.versionId, threshold: 100, rowIds: dataset.rows.map(row => row.id) }] }],
+      policy: { overallThreshold: 100, ciThreshold: 100, criticalityThresholds: { critical: 100 } } };
+    const create = () => createWorkspaceSystemSuite(owner, jsonPost(base, draft)).then(response => response.json());
+    const [initial, duplicate] = await Promise.all([create(), create()]);
+    assert.deepEqual(duplicate, initial);
+    assert.equal(initial.status, "pending");
+    assert.equal(initial.workerSourceSha256, workerSourceSha256);
+    assert.equal(calls, 0);
+    const plans = (await inspector.query(`select status, output->>'fingerprint' as fingerprint,
+      (output->>'planJson')::jsonb->>'workerSourceSha256' as manifest from workflow_runs
+      where workspace_id = $1 and workflow_id = 'workspace-system-suite-v1' and idempotency_key = $2`,
+    [scope.workspaceId, executionId])).rows;
+    assert.deepEqual(plans, [{ status: "planned", fingerprint: initial.approvalFingerprint, manifest: workerSourceSha256 }]);
+    await assert.rejects(loadWorkspaceSystemSuite(auth(foreignScope), executionId), { status: 404 });
+    await assert.rejects(loadWorkspaceSystemSuite(auth({ ...scope, actorId: foreignScope.actorId }), executionId), { status: 404 });
+
+    const step = view => stepWorkspaceSystemSuite(owner, view.executionId, jsonPost(`${base}/${view.executionId}`, {
+      expectedApprovalFingerprint: view.approvalFingerprint, expectedCheckpointFingerprint: view.checkpointFingerprint,
+    })).then(response => response.json());
+    const first = step(initial);
+    try {
+      await Promise.race([started.promise, first.then(() => assert.fail("Case did not reach the driver"))]);
+      assert.equal((await step(initial)).status, "running");
+      const running = await inspector.query("select status from eval_runs where workspace_id = $1", [scope.workspaceId]);
+      assert.deepEqual(running.rows, [{ status: "running" }, { status: "running" }]);
+      assert.equal(calls, 2);
+    } finally { release.resolve(); }
+    const prefix = await first;
+    assert.equal(prefix.observedCases, 2);
+    assert.deepEqual(await step(initial), prefix);
+    const durableCounts = async () => (await inspector.query(`select
+      (select count(*) from eval_runs where workspace_id = $1) as runs,
+      (select count(*) from run_plans where workspace_id = $1) as plans,
+      (select count(*) from run_samples s join eval_runs r on s.eval_run_id = r.id where r.workspace_id = $1) as samples,
+      (select count(*) from workflow_runs where workspace_id = $1) as workflows,
+      (select count(*) from audit_events where workspace_id = $1) as audit`, [scope.workspaceId])).rows[0];
+    const savedPrefix = await durableCounts();
+    process.env.OPEN_EVALS_SYSTEM_WORKER_SOURCE_SHA256 =
+      (workerSourceSha256[0] === "0" ? "1" : "0") + workerSourceSha256.slice(1);
+    try {
+      await assert.rejects(step(prefix), { status: 409, message: "system_suite_worker_source_approval_changed" });
+      assert.deepEqual(await durableCounts(), savedPrefix);
+      assert.equal(calls, 2);
+      assert.deepEqual(await (await loadWorkspaceSystemSuite(owner, executionId)).json(), { plan: initial.plan, ...prefix });
+    } finally {
+      process.env.OPEN_EVALS_SYSTEM_WORKER_SOURCE_SHA256 = workerSourceSha256;
+    }
+    const ready = await step(prefix);
+    assert.equal(ready.status, "ready");
+    assert.equal(ready.observedCases, 3);
+    assert.deepEqual(await (await loadWorkspaceSystemSuite(owner, executionId)).json(), { plan: initial.plan, ...ready });
+    assert.equal(calls, 3);
+
+    const archived = (await inspector.query(`select output->>'artifactJson' as artifact from workflow_runs
+      where workspace_id = $1 and workflow_id = 'workspace-system-run-storage-v1'`, [scope.workspaceId])).rows.map(row => row.artifact);
+    assert.equal(archived.length, 3);
+    for (const sample of ready.cases) {
+      const stored = await getWorkspaceSystemRun(scope.workspaceId, sample.runId);
+      assert.equal(stored.state, "completed");
+      assert.ok(archived.includes(stored.artifactJson));
+      const artifact = replaySystemArtifact(JSON.parse(stored.artifactJson));
+      assert.equal(artifact.fingerprint, sample.fingerprint);
+      assert.deepEqual(artifact.runtime, runtimeIntegrity.identity);
+    }
+    const report = () => reportWorkspaceSystemSuite(owner, executionId, jsonPost(`${base}/${executionId}/report`, {}));
+    const raw = await (await report()).text();
+    assert.equal(JSON.parse(raw).decision, "pass");
+    assert.equal(await (await report()).text(), raw);
+    assert.equal(calls, 3);
+
+    const cancellationId = randomUUID();
+    const cancellable = await (await createWorkspaceSystemSuite(owner, jsonPost(base, { ...draft, executionId: cancellationId }))).json();
+    const cancel = () => requestWorkspaceSystemSuiteCancellation(owner, cancellationId,
+      jsonPost(`${base}/${cancellationId}/cancellation-requests`, { expectedApprovalFingerprint: cancellable.approvalFingerprint }))
+      .then(response => response.json());
+    const [cancelled, retry] = await Promise.all([cancel(), cancel()]);
+    assert.deepEqual(retry, cancelled);
+    assert.equal(cancelled.status, "cancelled");
+    assert.deepEqual(await step(cancellable), cancelled);
+    const durable = await inspector.query(`select status, output->>'fingerprint' as fingerprint from workflow_runs
+      where workspace_id = $1 and workflow_id = 'workspace-system-suite-v1' and idempotency_key = $2`,
+    [scope.workspaceId, cancellationId]);
+    assert.deepEqual(durable.rows, [{ status: "cancelled", fingerprint: cancellable.approvalFingerprint }]);
+    assert.equal((await inspector.query("select id from eval_runs where workspace_id = $1", [scope.workspaceId])).rows.length, 3);
+    assert.equal(calls, 3);
+    t.diagnostic(JSON.stringify({ storage: "postgresql", workerSourceSha256,
+      archiveSha256: createHash("sha256").update(await readFile(portable.archive)).digest("hex"),
+      approval: initial.approvalFingerprint, prefix: prefix.checkpointFingerprint, completed: ready.checkpointFingerprint,
+      report: JSON.parse(raw).fingerprint, cases: ready.cases.length, dispatches: calls,
+      rotatedPinPreservedRows: true, cancellation: cancelled.status }));
+  });
+
+  test("gym claims retain Python episode bytes and reserve their workspace storage", async () => {
+    const store = await import("../../packages/db/src/system-runs.ts");
+    const { readWorkspaceGymDraft, prepareWorkspaceGymPlan } = await import("../../packages/core/src/workspace-gym-run.ts");
+    const { scope, foreignScope } = active();
+    const dataset = await seedDataset({ count: 1 });
+    const template = { schema: "open-evals-gym-plan-v2", fixture: { id: "fixture/move-counter", fingerprint: "b".repeat(64) },
+      agent: { id: "fixture/counter-policy", fingerprint: "c".repeat(64), provider: "fixture", model: "counter" },
+      task: { goal: 9 }, seed: 7, max_steps: 3, gate: { expected_end: "terminated", min_reward: 0.75, state_equals: [] } };
+    await inspector.query("update datasets set kind = 'golden' where workspace_id = $1 and id = $2", [scope.workspaceId, dataset.id]);
+    await inspector.query("update dataset_rows set review_status = 'golden', input = $2::jsonb where dataset_version_id = $1",
+      [dataset.versionId, JSON.stringify(template)]);
+    const draft = readWorkspaceGymDraft({ schemaVersion: "workspace-gym-run-request-v1", runId: randomUUID(),
+      datasetVersionId: dataset.versionId, rowId: dataset.rows[0].id });
+    const planSha256 = stableHash(template, 64), { runId, rowId, datasetVersionId } = draft;
+    const reserve = () => store.claimWorkspaceGymRun(scope, { runId, rowId, datasetVersionId, requestFingerprint: stableHash({ ...draft, planSha256 }, 64) },
+      snapshot => prepareWorkspaceGymPlan(scope.workspaceId, draft, planSha256, snapshot));
+    const claims = await Promise.all([reserve(), reserve()]);
+    assert.equal(claims.filter(claim => claim.claimed).length, 1);
+    const claim = claims.find(value => value.claimed);
+    const engine = spawnSync(process.env.OPEN_EVALS_PYTHON ?? "python3", ["-P", "-B", "-m", "open_evals_engine", "gym-run-agent", "-",
+      "--gym-registry", "test_gym_episode", "--gym-agent-registry", "test_gym_episode"], {
+      env: { PATH: process.env.PATH, PYTHONPATH: ["src", "tests"].map(path =>
+        fileURLToPath(new URL(`../../python/open_evals_engine/${path}`, import.meta.url))).join(delimiter) },
+      input: claim.workerRequestJson, encoding: "utf8", timeout: 10_000,
+    });
+    assert.equal(engine.status, 0, engine.stderr);
+    assert.match(engine.stdout, /"reward":1\.0/);
+    const view = await store.settleWorkspaceGymRun(scope, runId, claim.claimToken, { artifactJson: engine.stdout });
+    assert.deepEqual(view, { state: "completed", artifactJson: engine.stdout });
+    assert.deepEqual((await reserve()).view, view);
+    assert.equal(await store.getWorkspaceGymRun(foreignScope.workspaceId, runId), undefined);
+    assert.equal(await store.getWorkspaceSystemRun(scope.workspaceId, runId), undefined);
+    assert.deepEqual(await service.listRunBatches(scope.workspaceId), []);
+    const row = (await inspector.query("select id, fingerprint from run_plans where workspace_id = $1", [scope.workspaceId])).rows[0];
+    assert.match(row.id, /^workspace_gym_plan_/);
+    const legacy = { plan: { id: randomUUID(), planFingerprint: row.fingerprint, sampleManifest: { rows: [] } }, results: [], gates: [] };
+    await assert.rejects(service.persistEvalRun(foreignScope.workspaceId, legacy), { status: 409 });
   });
 
   test("PO-PG13 an actual audit trigger failure rolls back the complete run transaction", async () => {

@@ -1,37 +1,36 @@
-import { mkdirSync, existsSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-const dirs = [".data", ".data/artifacts", ".data/imports", ".data/exports"];
-for (const dir of dirs) mkdirSync(dir, { recursive: true });
+const defaultDatabase = "postgres://open_evals:open_evals@127.0.0.1:54329/open_evals";
+const configuredDatabase = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
 
-process.env.DATABASE_URL ??= "postgres://open_evals:open_evals@127.0.0.1:54329/open_evals";
-
-function run(cmd, args, optional = false) {
-  const result = spawnSync(cmd, args, { stdio: "inherit", shell: false, env: process.env });
-  if (result.status !== 0 && !optional) process.exit(result.status ?? 1);
-  return result.status === 0;
+if ((process.env.AUTH_MODE ?? "local") !== "local" || process.env.VERCEL
+    || (configuredDatabase === undefined && process.env.SUPABASE_DB_URL !== undefined)) {
+  console.error("setup:local requires a dedicated development database and AUTH_MODE=local.");
+  process.exit(1);
 }
-
-if (!existsSync(".env.local")) {
-  console.log("No .env.local found. Copy .env.example to .env.local and edit secrets for hosted features.");
-}
-
-console.log("Starting local PostgreSQL if Docker is available...");
-const dockerStarted = run("docker", ["compose", "up", "-d", "postgres"], true);
-if (!dockerStarted) {
-  console.log("Docker is unavailable or did not start PostgreSQL. If you have PostgreSQL elsewhere, set DATABASE_URL and rerun setup.");
-}
-
-console.log("Applying migrations and seeding demo data...");
-const migrated = run("pnpm", ["db:migrate"], true);
-const seeded = migrated && run("pnpm", ["db:seed"], true);
-
-console.log("Validating Python optimizer environment...");
-run("uv", ["sync", "--project", "python/open_evals_optimizers"], true);
-
-if (!migrated || !seeded) {
-  console.log("Local setup incomplete: PostgreSQL migration or seed failed.");
+if (configuredDatabase !== undefined && !configuredDatabase.trim()) {
+  console.error("Set a valid development DATABASE_URL or unset it to use Docker Compose.");
   process.exit(1);
 }
 
-console.log("Local setup complete. Run pnpm dev to start the app.");
+const env = { ...process.env, DATABASE_URL: configuredDatabase ?? defaultDatabase };
+
+function run(command, args, failure) {
+  const result = spawnSync(command, args, { stdio: "inherit", env });
+  if (result.status !== 0) {
+    console.error(failure);
+    process.exit(result.status ?? 1);
+  }
+}
+
+if (configuredDatabase === undefined || configuredDatabase === defaultDatabase) {
+  console.log("Waiting for local PostgreSQL from Docker Compose...");
+  run("docker", ["compose", "up", "--detach", "--wait", "--wait-timeout", "60", "postgres"],
+    "PostgreSQL did not become ready. Start a development database and set DATABASE_URL to use it.");
+}
+
+run("pnpm", ["db:migrate", "--local-bootstrap"], "Could not initialize the local database.");
+run("pnpm", ["db:seed"], "Could not seed the demo workspace.");
+for (const dirname of [".data/artifacts", ".data/imports", ".data/exports"]) mkdirSync(dirname, { recursive: true });
+console.log("Local setup complete. Use the same DATABASE_URL when starting pnpm dev.");

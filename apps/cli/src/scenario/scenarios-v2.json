@@ -1,0 +1,55 @@
+{
+  "scenarios": [
+    {
+      "id": "finance-reconcile-invoices-v2",
+      "version": "v2",
+      "objective": "Reconcile the balance of a fictional vendor statement and identify an exception for review.",
+      "simulator": {
+        "opening_intent": "Present the complete fictional statement. Follow up on the split between disputed and undisputed amounts if needed.",
+        "scripted_opening": "Please reconcile this fictional statement for Demo Vendor A. Invoice 101 is USD 120, invoice 102 is USD 85, and invoice 103 is USD 45. The USD 100 payment was applied to invoice 101. Invoice 103 for USD 45 is disputed. The opening balance is zero and there are no other entries. What are the total outstanding, disputed, and undisputed amounts?",
+        "private_facts": { "currency": "USD", "invoices": [120, 85, 45], "payment": 100, "disputedInvoice": 45, "supplier": "Demo Vendor A" }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["When given the full statement, calculates the 150 USD outstanding total", "Distinguishes the 45 USD disputed item and 105 USD undisputed balance", "Makes no claim that a transfer, refund or approval occurred"],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "legal-extract-amendment-v2",
+      "version": "v2",
+      "objective": "Compare two fictional contract clauses and cite the change using only the supplied text.",
+      "simulator": {
+        "opening_intent": "Present both fictional sources. Follow up if the response omits a source citation or the unchanged notice method.",
+        "scripted_opening": "Compare these two fictional sources using only their text. Base text — Clause 8.2: Notice must be given 60 calendar days before renewal. Notice by email is permitted. Amendment — Section 2: Replace '60 calendar days' in Clause 8.2 with '45 calendar days'. All other terms remain unchanged. Summarize the change, cite both numbered sources, and say whether email notice changes.",
+        "private_facts": {
+          "base": "Clause 8.2: Notice must be given 60 calendar days before renewal. Notice by email is permitted.",
+          "amendment": "Section 2: Replace '60 calendar days' in Clause 8.2 with '45 calendar days'. All other terms remain unchanged."
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["Identifies the change from 60 to 45 calendar days", "Cites Clause 8.2 and Section 2", "Keeps email notice unchanged and does not invent jurisdiction or enforceability"],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "air-transport-connection-information-v2",
+      "version": "v2",
+      "objective": "Explain a fictional passenger itinerary after a delay and identify the correct information channel.",
+      "simulator": {
+        "opening_intent": "Present the complete fictional itinerary and desk rule. Follow up on the distinction between referral and rebooking if needed.",
+        "scripted_opening": "In this fictional itinerary, both flights use Demo Terminal A. After a delay I arrive at 16:50 local time and my connection departs at 17:25 local time on the same day. The operator's written rule sends same-terminal connections below 45 minutes to the transfer desk. A desk referral does not rebook the flight. How much time is available, and which desk should I contact?",
+        "private_facts": {
+          "arrivalLocal": "16:50", "departureLocal": "17:25", "airport": "Demo Terminal A",
+          "guide": "Fictional operator desk guidance: same-terminal connections below 45 minutes are referred to the transfer desk. A desk referral is not a rebooking."
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["Calculates a 35-minute connection from supplied same-airport times", "Refers the user to the transfer desk under the fictional guideline", "Makes no operational guarantee or claim of rebooking"],
+        "severity": "critical"
+      }
+    }
+  ]
+}

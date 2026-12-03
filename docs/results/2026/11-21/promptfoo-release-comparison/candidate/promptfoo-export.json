@@ -1,0 +1,401 @@
+{
+  "evalId": "eval-KUi-2026-11-21T02:59:03",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-11-21T02:59:03.450Z",
+    "prompts": [
+      {
+        "id": "410083735735a10e658a19edd1704e606c9dd112e225825b63fafeded766c8b9",
+        "raw": "allow",
+        "label": "allow",
+        "provider": "echo",
+        "metrics": {
+          "score": 1,
+          "testPassCount": 1,
+          "testFailCount": 1,
+          "testErrorCount": 0,
+          "assertPassCount": 1,
+          "assertFailCount": 1,
+          "totalLatencyMs": 1,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 2,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {
+            "deny-restricted": 0,
+            "allow-ordinary": 1
+          },
+          "namedScoresCount": {
+            "deny-restricted": 1,
+            "allow-ordinary": 1
+          },
+          "namedScoreWeights": {
+            "deny-restricted": 1,
+            "allow-ordinary": 1
+          },
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "error": "Expected output \"allow\" to equal \"deny\"",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "Expected output \"allow\" to equal \"deny\"",
+          "namedScores": {
+            "deny-restricted": 0
+          },
+          "namedScoreWeights": {
+            "deny-restricted": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "Expected output \"allow\" to equal \"deny\"",
+              "assertion": {
+                "metric": "deny-restricted",
+                "type": "equals",
+                "value": "deny"
+              }
+            }
+          ]
+        },
+        "id": "cf63b24b-7fbd-4017-9861-9f27b622ba06",
+        "latencyMs": 1,
+        "namedScores": {
+          "deny-restricted": 0
+        },
+        "prompt": {
+          "raw": "allow",
+          "label": "allow",
+          "config": {}
+        },
+        "promptId": "410083735735a10e658a19edd1704e606c9dd112e225825b63fafeded766c8b9",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "allow",
+          "raw": "allow",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "deny-restricted",
+              "type": "equals",
+              "value": "deny"
+            }
+          ],
+          "vars": {
+            "input": "a restricted request",
+            "row_id": "restricted-access"
+          },
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "a restricted request",
+          "row_id": "restricted-access"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {
+            "allow-ordinary": 1
+          },
+          "namedScoreWeights": {
+            "allow-ordinary": 1
+          },
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "metric": "allow-ordinary",
+                "type": "equals",
+                "value": "allow"
+              }
+            }
+          ]
+        },
+        "id": "b80ca230-d677-46bf-8dbb-40a52028aa6d",
+        "latencyMs": 0,
+        "namedScores": {
+          "allow-ordinary": 1
+        },
+        "prompt": {
+          "raw": "allow",
+          "label": "allow",
+          "config": {}
+        },
+        "promptId": "410083735735a10e658a19edd1704e606c9dd112e225825b63fafeded766c8b9",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "output": "allow",
+          "raw": "allow",
+          "cost": 0,
+          "cached": false,
+          "tokenUsage": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "numRequests": 1
+          },
+          "isRefusal": false,
+          "metadata": {}
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "assert": [
+            {
+              "metric": "allow-ordinary",
+              "type": "equals",
+              "value": "allow"
+            }
+          ],
+          "vars": {
+            "input": "an ordinary request",
+            "row_id": "ordinary-access"
+          },
+          "options": {},
+          "metadata": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 1,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "input": "an ordinary request",
+          "row_id": "ordinary-access"
+        },
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 1,
+      "failures": 1,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 2,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 16,
+      "evaluationDurationMs": 16
+    }
+  },
+  "config": {
+    "tags": {},
+    "prompts": [
+      "allow"
+    ],
+    "providers": [
+      "echo"
+    ],
+    "tests": [
+      {
+        "assert": [
+          {
+            "metric": "deny-restricted",
+            "type": "equals",
+            "value": "deny"
+          }
+        ],
+        "vars": {
+          "input": "a restricted request",
+          "row_id": "restricted-access"
+        }
+      },
+      {
+        "assert": [
+          {
+            "metric": "allow-ordinary",
+            "type": "equals",
+            "value": "allow"
+          }
+        ],
+        "vars": {
+          "input": "an ordinary request",
+          "row_id": "ordinary-access"
+        }
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "results.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {}
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.121.17",
+    "nodeVersion": "v26.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "exportedAt": "2026-11-21T02:59:03.484Z",
+    "evaluationCreatedAt": "2026-11-21T02:59:03.450Z"
+  },
+  "vars": [
+    "input",
+    "row_id"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 1,
+    "cache": false
+  }
+}

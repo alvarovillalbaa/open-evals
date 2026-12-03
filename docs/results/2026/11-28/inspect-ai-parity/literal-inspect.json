@@ -1,0 +1,1235 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "WA5XaQx5wSR5h6izUcXyRi",
+    "run_id": "AsRCCt3FVLPY3jjkfuR9QD",
+    "created": "2026-11-28T03:08:51+00:00",
+    "task": "literal",
+    "task_id": "BcHuePXHrkvQK8yk7wsYp5",
+    "task_version": 0,
+    "task_display_name": "literal",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 4,
+      "sample_ids": [
+        "match",
+        "mismatch",
+        "unicode",
+        "whitespace"
+      ],
+      "shuffled": false
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {},
+    "config": {
+      "epochs": 1,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "packages": {
+      "inspect_ai": "0.3.292"
+    },
+    "scorers": [
+      {
+        "name": "literal",
+        "options": {},
+        "metrics": [
+          {
+            "name": "inspect_ai/accuracy",
+            "options": {}
+          }
+        ],
+        "metadata": {}
+      },
+      {
+        "name": "literal_numeric",
+        "options": {},
+        "metrics": [
+          {
+            "name": "inspect_ai/accuracy",
+            "options": {}
+          }
+        ],
+        "metadata": {}
+      }
+    ]
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "saved_answer",
+        "params": {},
+        "params_passed": {}
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 4,
+    "completed_samples": 4,
+    "scores": [
+      {
+        "name": "literal",
+        "scorer": "literal",
+        "scored_samples": 4,
+        "unscored_samples": 0,
+        "params": {},
+        "metrics": {
+          "accuracy": {
+            "name": "accuracy",
+            "value": 0.5,
+            "params": {}
+          }
+        }
+      },
+      {
+        "name": "literal_numeric",
+        "scorer": "literal_numeric",
+        "scored_samples": 4,
+        "unscored_samples": 0,
+        "params": {},
+        "metrics": {
+          "accuracy": {
+            "name": "accuracy",
+            "value": 0.5,
+            "params": {}
+          }
+        }
+      }
+    ],
+    "headline": {
+      "scorer": "literal",
+      "score": "literal",
+      "metric": "accuracy"
+    }
+  },
+  "stats": {
+    "started_at": "2026-11-28T03:08:51+00:00",
+    "completed_at": "2026-11-28T03:08:51+00:00",
+    "model_usage": {},
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 4,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "match",
+      "epoch": 1,
+      "input": "What colour is the tile?",
+      "target": "Blue",
+      "messages": [
+        {
+          "id": "iVg8TZgusLQkWWTxFYKdzH",
+          "content": "What colour is the tile?",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "9RBaKKksqMTppv6YufVwfr",
+              "content": "Blue",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "Blue"
+      },
+      "scores": {
+        "literal": {
+          "value": "C",
+          "answer": "Blue",
+          "history": []
+        },
+        "literal_numeric": {
+          "value": 1.0,
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "4R83UD3X8Cphxr4sjo48z3",
+          "span_id": "BQMqoCiiMnXLQRMNFPUNSR",
+          "timestamp": "2026-11-28T03:08:51.414087+00:00",
+          "working_start": 683467.106879583,
+          "event": "span_begin",
+          "id": "BQMqoCiiMnXLQRMNFPUNSR",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "CiQzWSurGzhxDfzdxTsWZU",
+          "span_id": "BQMqoCiiMnXLQRMNFPUNSR",
+          "timestamp": "2026-11-28T03:08:51.414586+00:00",
+          "working_start": 683467.107378333,
+          "event": "sample_init",
+          "sample": {
+            "input": "What colour is the tile?",
+            "target": "Blue",
+            "id": "match"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "iVg8TZgusLQkWWTxFYKdzH",
+                "content": "What colour is the tile?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "ENf4JNgUwLMqtXLYdLRZMZ",
+          "span_id": "BQMqoCiiMnXLQRMNFPUNSR",
+          "timestamp": "2026-11-28T03:08:51.414947+00:00",
+          "working_start": 683467.107739041,
+          "event": "span_end",
+          "id": "BQMqoCiiMnXLQRMNFPUNSR"
+        },
+        {
+          "uuid": "YjNz9bJeLhwEBtQpSJci4q",
+          "span_id": "JR3bE3t2VYsQpY7AEyjDjZ",
+          "timestamp": "2026-11-28T03:08:51.418114+00:00",
+          "working_start": 0.0030224999645724893,
+          "event": "span_begin",
+          "id": "JR3bE3t2VYsQpY7AEyjDjZ",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "8FjrDAe5Ui6gbZ2JbwHT92",
+          "span_id": "EpZo6Pg7DbYLYHdoAhb8oF",
+          "timestamp": "2026-11-28T03:08:51.418701+00:00",
+          "working_start": 0.0036088749766349792,
+          "event": "span_begin",
+          "id": "EpZo6Pg7DbYLYHdoAhb8oF",
+          "parent_id": "JR3bE3t2VYsQpY7AEyjDjZ",
+          "type": "solver",
+          "name": "saved_answer"
+        },
+        {
+          "uuid": "AhuzMby2LUd223bnVQboSB",
+          "span_id": "EpZo6Pg7DbYLYHdoAhb8oF",
+          "timestamp": "2026-11-28T03:08:51.418910+00:00",
+          "working_start": 0.0038178330287337303,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "9RBaKKksqMTppv6YufVwfr",
+                  "content": "Blue",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "Blue",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "F8dHLwaRGm3TA6FYMq2eBt",
+          "span_id": "EpZo6Pg7DbYLYHdoAhb8oF",
+          "timestamp": "2026-11-28T03:08:51.419118+00:00",
+          "working_start": 0.004026124952360988,
+          "event": "span_end",
+          "id": "EpZo6Pg7DbYLYHdoAhb8oF"
+        },
+        {
+          "uuid": "iihmQqoCthkmbKxwsMtUZC",
+          "span_id": "JR3bE3t2VYsQpY7AEyjDjZ",
+          "timestamp": "2026-11-28T03:08:51.419356+00:00",
+          "working_start": 0.0042634999845176935,
+          "event": "span_end",
+          "id": "JR3bE3t2VYsQpY7AEyjDjZ"
+        },
+        {
+          "uuid": "U9urromLgCoj2X8hUKiyUL",
+          "span_id": "YUi5EXoA7RyGkqRft5sKgM",
+          "timestamp": "2026-11-28T03:08:51.422314+00:00",
+          "working_start": 0.0072221249574795365,
+          "event": "span_begin",
+          "id": "YUi5EXoA7RyGkqRft5sKgM",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "A8FiAWoHYPM5xniAtDsVLf",
+          "span_id": "HvAa47dFyekMSdBNvwfYH8",
+          "timestamp": "2026-11-28T03:08:51.422544+00:00",
+          "working_start": 0.007451290963217616,
+          "event": "span_begin",
+          "id": "HvAa47dFyekMSdBNvwfYH8",
+          "parent_id": "YUi5EXoA7RyGkqRft5sKgM",
+          "type": "scorer",
+          "name": "literal"
+        },
+        {
+          "uuid": "Z8QAizRS5hAXVZG2prfsQs",
+          "span_id": "HvAa47dFyekMSdBNvwfYH8",
+          "timestamp": "2026-11-28T03:08:51.422702+00:00",
+          "working_start": 0.007609665975905955,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "Blue",
+            "history": []
+          },
+          "target": "Blue",
+          "intermediate": false,
+          "scorer": "literal",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "AAHCJSDfTapjjAP2ZtZvVB",
+          "span_id": "HvAa47dFyekMSdBNvwfYH8",
+          "timestamp": "2026-11-28T03:08:51.422851+00:00",
+          "working_start": 0.0077589580323547125,
+          "event": "span_end",
+          "id": "HvAa47dFyekMSdBNvwfYH8"
+        },
+        {
+          "uuid": "cgaRjZqhkjChY37aYFyGhs",
+          "span_id": "Ae99amVuuxZ5BggqKSyK2A",
+          "timestamp": "2026-11-28T03:08:51.422974+00:00",
+          "working_start": 0.007881499943323433,
+          "event": "span_begin",
+          "id": "Ae99amVuuxZ5BggqKSyK2A",
+          "parent_id": "YUi5EXoA7RyGkqRft5sKgM",
+          "type": "scorer",
+          "name": "literal_numeric"
+        },
+        {
+          "uuid": "H6NVdwqmhTwLp4WfigVmUh",
+          "span_id": "Ae99amVuuxZ5BggqKSyK2A",
+          "timestamp": "2026-11-28T03:08:51.423088+00:00",
+          "working_start": 0.007995291030965745,
+          "event": "score",
+          "score": {
+            "value": 1.0,
+            "history": []
+          },
+          "target": "Blue",
+          "intermediate": false,
+          "scorer": "literal_numeric",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "mCYD5Ah2vFQNpCZa9PRcKy",
+          "span_id": "Ae99amVuuxZ5BggqKSyK2A",
+          "timestamp": "2026-11-28T03:08:51.423194+00:00",
+          "working_start": 0.00810129102319479,
+          "event": "span_end",
+          "id": "Ae99amVuuxZ5BggqKSyK2A"
+        },
+        {
+          "uuid": "jj4hY8hdkhbwvAiW2QjSaT",
+          "span_id": "YUi5EXoA7RyGkqRft5sKgM",
+          "timestamp": "2026-11-28T03:08:51.423302+00:00",
+          "working_start": 0.008209291030652821,
+          "event": "span_end",
+          "id": "YUi5EXoA7RyGkqRft5sKgM"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-11-28T03:08:51.415094+00:00",
+      "completed_at": "2026-11-28T03:08:51.426874+00:00",
+      "total_time": 0.012,
+      "working_time": 0.012,
+      "uuid": "K2ZcmouJhDMF3Md6RE6fCL",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    },
+    {
+      "id": "mismatch",
+      "epoch": 1,
+      "input": "What time is the appointment?",
+      "target": "Nine",
+      "messages": [
+        {
+          "id": "KJTwz4nfmB7ctbNmJV8B5K",
+          "content": "What time is the appointment?",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "RApHjV77NnWi5BiwRMN8JR",
+              "content": "Ten",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "Ten"
+      },
+      "scores": {
+        "literal": {
+          "value": "I",
+          "answer": "Ten",
+          "history": []
+        },
+        "literal_numeric": {
+          "value": 0.0,
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "TD6ptDN87Yq9846MMugyjE",
+          "span_id": "2SQsKMSmMhv8T4pcyUxNb3",
+          "timestamp": "2026-11-28T03:08:51.415445+00:00",
+          "working_start": 683467.108236833,
+          "event": "span_begin",
+          "id": "2SQsKMSmMhv8T4pcyUxNb3",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "hKH5KHpvuFxJwyhhhaUyUt",
+          "span_id": "2SQsKMSmMhv8T4pcyUxNb3",
+          "timestamp": "2026-11-28T03:08:51.415668+00:00",
+          "working_start": 683467.108459291,
+          "event": "sample_init",
+          "sample": {
+            "input": "What time is the appointment?",
+            "target": "Nine",
+            "id": "mismatch"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "KJTwz4nfmB7ctbNmJV8B5K",
+                "content": "What time is the appointment?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "4poGqP7cUkcnk9kdvpRpwa",
+          "span_id": "2SQsKMSmMhv8T4pcyUxNb3",
+          "timestamp": "2026-11-28T03:08:51.415798+00:00",
+          "working_start": 683467.10858925,
+          "event": "span_end",
+          "id": "2SQsKMSmMhv8T4pcyUxNb3"
+        },
+        {
+          "uuid": "EYTpcFTFGSumhDXTyjfkMP",
+          "span_id": "RSeNRDNMiGGdLu9Qkg2yAZ",
+          "timestamp": "2026-11-28T03:08:51.419570+00:00",
+          "working_start": 0.0036667920649051666,
+          "event": "span_begin",
+          "id": "RSeNRDNMiGGdLu9Qkg2yAZ",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "Fef9qimNawJnPgTryq4nR3",
+          "span_id": "cghf9dvAExLthGAqMKD2Gx",
+          "timestamp": "2026-11-28T03:08:51.419704+00:00",
+          "working_start": 0.003801209037192166,
+          "event": "span_begin",
+          "id": "cghf9dvAExLthGAqMKD2Gx",
+          "parent_id": "RSeNRDNMiGGdLu9Qkg2yAZ",
+          "type": "solver",
+          "name": "saved_answer"
+        },
+        {
+          "uuid": "QYEG7LiJeeuWVCUmeGcU7Z",
+          "span_id": "cghf9dvAExLthGAqMKD2Gx",
+          "timestamp": "2026-11-28T03:08:51.419987+00:00",
+          "working_start": 0.00408370909281075,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "RApHjV77NnWi5BiwRMN8JR",
+                  "content": "Ten",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "Ten",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "HfZUAdDaPiJPCjCSiz3Nd3",
+          "span_id": "cghf9dvAExLthGAqMKD2Gx",
+          "timestamp": "2026-11-28T03:08:51.420146+00:00",
+          "working_start": 0.004243167000822723,
+          "event": "span_end",
+          "id": "cghf9dvAExLthGAqMKD2Gx"
+        },
+        {
+          "uuid": "EkbULRxT5LdBg3vMWzomqb",
+          "span_id": "RSeNRDNMiGGdLu9Qkg2yAZ",
+          "timestamp": "2026-11-28T03:08:51.420262+00:00",
+          "working_start": 0.004358750069513917,
+          "event": "span_end",
+          "id": "RSeNRDNMiGGdLu9Qkg2yAZ"
+        },
+        {
+          "uuid": "hCkDjDDBsuWQJ99iKBV8TV",
+          "span_id": "SMJRvpSMtqSNyadfFwxrqH",
+          "timestamp": "2026-11-28T03:08:51.423485+00:00",
+          "working_start": 0.007581667043268681,
+          "event": "span_begin",
+          "id": "SMJRvpSMtqSNyadfFwxrqH",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "ciPb36uVoyJY8sccqET3Xu",
+          "span_id": "TntnczcQbZrmRwXNicZkoG",
+          "timestamp": "2026-11-28T03:08:51.423639+00:00",
+          "working_start": 0.0077354590175673366,
+          "event": "span_begin",
+          "id": "TntnczcQbZrmRwXNicZkoG",
+          "parent_id": "SMJRvpSMtqSNyadfFwxrqH",
+          "type": "scorer",
+          "name": "literal"
+        },
+        {
+          "uuid": "kt6C39zyy9vXoSPm38x3tG",
+          "span_id": "TntnczcQbZrmRwXNicZkoG",
+          "timestamp": "2026-11-28T03:08:51.423760+00:00",
+          "working_start": 0.007856750045903027,
+          "event": "score",
+          "score": {
+            "value": "I",
+            "answer": "Ten",
+            "history": []
+          },
+          "target": "Nine",
+          "intermediate": false,
+          "scorer": "literal",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "feVwKWzfoA29Sgfu4iPmoW",
+          "span_id": "TntnczcQbZrmRwXNicZkoG",
+          "timestamp": "2026-11-28T03:08:51.423875+00:00",
+          "working_start": 0.00797166710253805,
+          "event": "span_end",
+          "id": "TntnczcQbZrmRwXNicZkoG"
+        },
+        {
+          "uuid": "PDD8tsjSSmgDjzBajVir45",
+          "span_id": "9tV6Km5gbDPCSHRyhKa7mr",
+          "timestamp": "2026-11-28T03:08:51.423986+00:00",
+          "working_start": 0.008082417072728276,
+          "event": "span_begin",
+          "id": "9tV6Km5gbDPCSHRyhKa7mr",
+          "parent_id": "SMJRvpSMtqSNyadfFwxrqH",
+          "type": "scorer",
+          "name": "literal_numeric"
+        },
+        {
+          "uuid": "BCK3wmDg8G7CGQTRMHpdi5",
+          "span_id": "9tV6Km5gbDPCSHRyhKa7mr",
+          "timestamp": "2026-11-28T03:08:51.424100+00:00",
+          "working_start": 0.008196750073693693,
+          "event": "score",
+          "score": {
+            "value": 0.0,
+            "history": []
+          },
+          "target": "Nine",
+          "intermediate": false,
+          "scorer": "literal_numeric",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "b83q7z4M3gztvDk2vekaco",
+          "span_id": "9tV6Km5gbDPCSHRyhKa7mr",
+          "timestamp": "2026-11-28T03:08:51.424206+00:00",
+          "working_start": 0.008302667061798275,
+          "event": "span_end",
+          "id": "9tV6Km5gbDPCSHRyhKa7mr"
+        },
+        {
+          "uuid": "9jnDkBUpTKPVuJiEjtS6QL",
+          "span_id": "SMJRvpSMtqSNyadfFwxrqH",
+          "timestamp": "2026-11-28T03:08:51.424349+00:00",
+          "working_start": 0.008445375016890466,
+          "event": "span_end",
+          "id": "SMJRvpSMtqSNyadfFwxrqH"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-11-28T03:08:51.415904+00:00",
+      "completed_at": "2026-11-28T03:08:51.427565+00:00",
+      "total_time": 0.012,
+      "working_time": 0.012,
+      "uuid": "VgdDL8KTEbSENQSZpSYAu2",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    },
+    {
+      "id": "unicode",
+      "epoch": 1,
+      "input": "Which word names coffee in Spanish?",
+      "target": "café",
+      "messages": [
+        {
+          "id": "KzK5uRMkWJdH8oNuCSPNCx",
+          "content": "Which word names coffee in Spanish?",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "n3iSowDGJ8BkYQb5ESFxqw",
+              "content": "café",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "café"
+      },
+      "scores": {
+        "literal": {
+          "value": "C",
+          "answer": "café",
+          "history": []
+        },
+        "literal_numeric": {
+          "value": 1.0,
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "E3JnrviZjhqzhLjvLBwFTW",
+          "span_id": "C7WoiyfF2G7kEBAAjv3hVY",
+          "timestamp": "2026-11-28T03:08:51.416358+00:00",
+          "working_start": 683467.109149166,
+          "event": "span_begin",
+          "id": "C7WoiyfF2G7kEBAAjv3hVY",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "297XNRbWVCUste7VwBDDWS",
+          "span_id": "C7WoiyfF2G7kEBAAjv3hVY",
+          "timestamp": "2026-11-28T03:08:51.416699+00:00",
+          "working_start": 683467.1094905,
+          "event": "sample_init",
+          "sample": {
+            "input": "Which word names coffee in Spanish?",
+            "target": "café",
+            "id": "unicode"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "KzK5uRMkWJdH8oNuCSPNCx",
+                "content": "Which word names coffee in Spanish?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "hHD8KW5W9suAc5oviyjGas",
+          "span_id": "C7WoiyfF2G7kEBAAjv3hVY",
+          "timestamp": "2026-11-28T03:08:51.416837+00:00",
+          "working_start": 683467.1096285,
+          "event": "span_end",
+          "id": "C7WoiyfF2G7kEBAAjv3hVY"
+        },
+        {
+          "uuid": "RhjeFXB47RPbwtnhRCbn87",
+          "span_id": "T8t97mCXmtagVKRHpJgbtW",
+          "timestamp": "2026-11-28T03:08:51.420425+00:00",
+          "working_start": 0.0033669169060885906,
+          "event": "span_begin",
+          "id": "T8t97mCXmtagVKRHpJgbtW",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "7f2sqaU3CwshNAJQzfmRFL",
+          "span_id": "FjPf9ZYtgxYyjUcSKrPZps",
+          "timestamp": "2026-11-28T03:08:51.420664+00:00",
+          "working_start": 0.003606082987971604,
+          "event": "span_begin",
+          "id": "FjPf9ZYtgxYyjUcSKrPZps",
+          "parent_id": "T8t97mCXmtagVKRHpJgbtW",
+          "type": "solver",
+          "name": "saved_answer"
+        },
+        {
+          "uuid": "FKRqmFbdHja6nfndpohoGa",
+          "span_id": "FjPf9ZYtgxYyjUcSKrPZps",
+          "timestamp": "2026-11-28T03:08:51.420820+00:00",
+          "working_start": 0.0037609999999403954,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "n3iSowDGJ8BkYQb5ESFxqw",
+                  "content": "café",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "café",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "YsJuGRd6SvNu2FJW6YAiKA",
+          "span_id": "FjPf9ZYtgxYyjUcSKrPZps",
+          "timestamp": "2026-11-28T03:08:51.420939+00:00",
+          "working_start": 0.003880416974425316,
+          "event": "span_end",
+          "id": "FjPf9ZYtgxYyjUcSKrPZps"
+        },
+        {
+          "uuid": "ctirsCLEwnfJT89e5cpvEL",
+          "span_id": "T8t97mCXmtagVKRHpJgbtW",
+          "timestamp": "2026-11-28T03:08:51.421055+00:00",
+          "working_start": 0.003996666986495256,
+          "event": "span_end",
+          "id": "T8t97mCXmtagVKRHpJgbtW"
+        },
+        {
+          "uuid": "jDpdjwsb43LUwRMBg5j4jZ",
+          "span_id": "G5sub8qL232GjtebdToMNC",
+          "timestamp": "2026-11-28T03:08:51.424563+00:00",
+          "working_start": 0.007504291948862374,
+          "event": "span_begin",
+          "id": "G5sub8qL232GjtebdToMNC",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "P4ab857Ncbfkz7YhWBund2",
+          "span_id": "cdrfZtRowdQkDTuPNrjct5",
+          "timestamp": "2026-11-28T03:08:51.424680+00:00",
+          "working_start": 0.007620957912877202,
+          "event": "span_begin",
+          "id": "cdrfZtRowdQkDTuPNrjct5",
+          "parent_id": "G5sub8qL232GjtebdToMNC",
+          "type": "scorer",
+          "name": "literal"
+        },
+        {
+          "uuid": "MsuvhK6vCVvBmzqcpWYFY5",
+          "span_id": "cdrfZtRowdQkDTuPNrjct5",
+          "timestamp": "2026-11-28T03:08:51.424808+00:00",
+          "working_start": 0.007748957956209779,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "café",
+            "history": []
+          },
+          "target": "café",
+          "intermediate": false,
+          "scorer": "literal",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "F2Mb5bbBno2ze477zuj4oq",
+          "span_id": "cdrfZtRowdQkDTuPNrjct5",
+          "timestamp": "2026-11-28T03:08:51.425149+00:00",
+          "working_start": 0.008090082905255258,
+          "event": "span_end",
+          "id": "cdrfZtRowdQkDTuPNrjct5"
+        },
+        {
+          "uuid": "o2FYQnu7grvrsUAQ9QtwFW",
+          "span_id": "T6vqyMyhV4qFGMxTa2WhVf",
+          "timestamp": "2026-11-28T03:08:51.425263+00:00",
+          "working_start": 0.008204250014387071,
+          "event": "span_begin",
+          "id": "T6vqyMyhV4qFGMxTa2WhVf",
+          "parent_id": "G5sub8qL232GjtebdToMNC",
+          "type": "scorer",
+          "name": "literal_numeric"
+        },
+        {
+          "uuid": "btCfxCd9CQa4FQFf2M5DDr",
+          "span_id": "T6vqyMyhV4qFGMxTa2WhVf",
+          "timestamp": "2026-11-28T03:08:51.425403+00:00",
+          "working_start": 0.0083439169684425,
+          "event": "score",
+          "score": {
+            "value": 1.0,
+            "history": []
+          },
+          "target": "café",
+          "intermediate": false,
+          "scorer": "literal_numeric",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "Cg7FRu58wf6rwyrozkNgnU",
+          "span_id": "T6vqyMyhV4qFGMxTa2WhVf",
+          "timestamp": "2026-11-28T03:08:51.425642+00:00",
+          "working_start": 0.008582999929785728,
+          "event": "span_end",
+          "id": "T6vqyMyhV4qFGMxTa2WhVf"
+        },
+        {
+          "uuid": "V8prgbGvjMxRHUEM8Fwtnu",
+          "span_id": "G5sub8qL232GjtebdToMNC",
+          "timestamp": "2026-11-28T03:08:51.425757+00:00",
+          "working_start": 0.008698374964296818,
+          "event": "span_end",
+          "id": "G5sub8qL232GjtebdToMNC"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-11-28T03:08:51.417059+00:00",
+      "completed_at": "2026-11-28T03:08:51.427962+00:00",
+      "total_time": 0.011,
+      "working_time": 0.011,
+      "uuid": "WRJfULgUUUZBGx79gKMU8N",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    },
+    {
+      "id": "whitespace",
+      "epoch": 1,
+      "input": "What code was returned?",
+      "target": "K4",
+      "messages": [
+        {
+          "id": "UYSMU2FrH5EQF8hW8s8XZr",
+          "content": "What code was returned?",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "8ZiyR9UMGphvwjMoaE8Y2B",
+              "content": " K4 ",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": " K4 "
+      },
+      "scores": {
+        "literal": {
+          "value": "I",
+          "answer": " K4 ",
+          "history": []
+        },
+        "literal_numeric": {
+          "value": 0.0,
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "iWVzchJte9nQhL2ndsGvrq",
+          "span_id": "bScH9WZrpw935gFKXxogNd",
+          "timestamp": "2026-11-28T03:08:51.417319+00:00",
+          "working_start": 683467.110110541,
+          "event": "span_begin",
+          "id": "bScH9WZrpw935gFKXxogNd",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "FV7qgJHrkASkHkSAvBbw7v",
+          "span_id": "bScH9WZrpw935gFKXxogNd",
+          "timestamp": "2026-11-28T03:08:51.417562+00:00",
+          "working_start": 683467.110353166,
+          "event": "sample_init",
+          "sample": {
+            "input": "What code was returned?",
+            "target": "K4",
+            "id": "whitespace"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "UYSMU2FrH5EQF8hW8s8XZr",
+                "content": "What code was returned?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "XCENGmzeNNU8DotriDjQzq",
+          "span_id": "bScH9WZrpw935gFKXxogNd",
+          "timestamp": "2026-11-28T03:08:51.417689+00:00",
+          "working_start": 683467.110480125,
+          "event": "span_end",
+          "id": "bScH9WZrpw935gFKXxogNd"
+        },
+        {
+          "uuid": "k9TVeBFdE2H3vwqa6JgSak",
+          "span_id": "ngj2dQKKyLtjoB4XKnRBaZ",
+          "timestamp": "2026-11-28T03:08:51.421210+00:00",
+          "working_start": 0.003291541012004018,
+          "event": "span_begin",
+          "id": "ngj2dQKKyLtjoB4XKnRBaZ",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "haeepvW3qJUEVAnVUDbh9V",
+          "span_id": "L3895qApNuFPo5iXqkE6Xc",
+          "timestamp": "2026-11-28T03:08:51.421441+00:00",
+          "working_start": 0.0035218329867348075,
+          "event": "span_begin",
+          "id": "L3895qApNuFPo5iXqkE6Xc",
+          "parent_id": "ngj2dQKKyLtjoB4XKnRBaZ",
+          "type": "solver",
+          "name": "saved_answer"
+        },
+        {
+          "uuid": "Y2iMBLJxYNMdvyzwr9xkyg",
+          "span_id": "L3895qApNuFPo5iXqkE6Xc",
+          "timestamp": "2026-11-28T03:08:51.421591+00:00",
+          "working_start": 0.0036717079346999526,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "8ZiyR9UMGphvwjMoaE8Y2B",
+                  "content": " K4 ",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": " K4 ",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "ZGow88ZBxE3KroD5T3obBs",
+          "span_id": "L3895qApNuFPo5iXqkE6Xc",
+          "timestamp": "2026-11-28T03:08:51.421735+00:00",
+          "working_start": 0.0038167909951880574,
+          "event": "span_end",
+          "id": "L3895qApNuFPo5iXqkE6Xc"
+        },
+        {
+          "uuid": "DQuRePYAjki4B3iyxKT2gg",
+          "span_id": "ngj2dQKKyLtjoB4XKnRBaZ",
+          "timestamp": "2026-11-28T03:08:51.421847+00:00",
+          "working_start": 0.003928082995116711,
+          "event": "span_end",
+          "id": "ngj2dQKKyLtjoB4XKnRBaZ"
+        },
+        {
+          "uuid": "ccYR77zypTKpsMLRY3Vegj",
+          "span_id": "VnxFdpjWVNbw8Mq2YNCZik",
+          "timestamp": "2026-11-28T03:08:51.425914+00:00",
+          "working_start": 0.007994957966729999,
+          "event": "span_begin",
+          "id": "VnxFdpjWVNbw8Mq2YNCZik",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "54vBpRpCpc6G2meYRSKRZs",
+          "span_id": "SjY4jHBYgRxkpFcpbH7VU2",
+          "timestamp": "2026-11-28T03:08:51.426027+00:00",
+          "working_start": 0.008108000038191676,
+          "event": "span_begin",
+          "id": "SjY4jHBYgRxkpFcpbH7VU2",
+          "parent_id": "VnxFdpjWVNbw8Mq2YNCZik",
+          "type": "scorer",
+          "name": "literal"
+        },
+        {
+          "uuid": "NaLatHqDEn5LVfPjfBa2s3",
+          "span_id": "SjY4jHBYgRxkpFcpbH7VU2",
+          "timestamp": "2026-11-28T03:08:51.426137+00:00",
+          "working_start": 0.008218665956519544,
+          "event": "score",
+          "score": {
+            "value": "I",
+            "answer": " K4 ",
+            "history": []
+          },
+          "target": "K4",
+          "intermediate": false,
+          "scorer": "literal",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "eymoax3MKtgWttJHtuC2Yt",
+          "span_id": "SjY4jHBYgRxkpFcpbH7VU2",
+          "timestamp": "2026-11-28T03:08:51.426251+00:00",
+          "working_start": 0.008331874967552722,
+          "event": "span_end",
+          "id": "SjY4jHBYgRxkpFcpbH7VU2"
+        },
+        {
+          "uuid": "39MjFMEWxfSbBkFK76U3rH",
+          "span_id": "QKMaMUMbcj4VefztbaLogm",
+          "timestamp": "2026-11-28T03:08:51.426358+00:00",
+          "working_start": 0.008439040975645185,
+          "event": "span_begin",
+          "id": "QKMaMUMbcj4VefztbaLogm",
+          "parent_id": "VnxFdpjWVNbw8Mq2YNCZik",
+          "type": "scorer",
+          "name": "literal_numeric"
+        },
+        {
+          "uuid": "oFhBKLqVVZ7NYrDFyu8DTh",
+          "span_id": "QKMaMUMbcj4VefztbaLogm",
+          "timestamp": "2026-11-28T03:08:51.426466+00:00",
+          "working_start": 0.008547000004909933,
+          "event": "score",
+          "score": {
+            "value": 0.0,
+            "history": []
+          },
+          "target": "K4",
+          "intermediate": false,
+          "scorer": "literal_numeric",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "WdKsR5d9FPjCWxAEpMYJAZ",
+          "span_id": "QKMaMUMbcj4VefztbaLogm",
+          "timestamp": "2026-11-28T03:08:51.426569+00:00",
+          "working_start": 0.008649957948364317,
+          "event": "span_end",
+          "id": "QKMaMUMbcj4VefztbaLogm"
+        },
+        {
+          "uuid": "8F6z3ESjrsqhbYQto9svpo",
+          "span_id": "VnxFdpjWVNbw8Mq2YNCZik",
+          "timestamp": "2026-11-28T03:08:51.426683+00:00",
+          "working_start": 0.008764500031247735,
+          "event": "span_end",
+          "id": "VnxFdpjWVNbw8Mq2YNCZik"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-11-28T03:08:51.417920+00:00",
+      "completed_at": "2026-11-28T03:08:51.428332+00:00",
+      "total_time": 0.01,
+      "working_time": 0.01,
+      "uuid": "U3rru9Bog9DTUxGVAZQJFv",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    }
+  ],
+  "reductions": [
+    {
+      "scorer": "literal",
+      "samples": [
+        {
+          "value": 1.0,
+          "answer": "Blue",
+          "history": [],
+          "sample_id": "match"
+        },
+        {
+          "value": 0.0,
+          "answer": "Ten",
+          "history": [],
+          "sample_id": "mismatch"
+        },
+        {
+          "value": 1.0,
+          "answer": "café",
+          "history": [],
+          "sample_id": "unicode"
+        },
+        {
+          "value": 0.0,
+          "answer": " K4 ",
+          "history": [],
+          "sample_id": "whitespace"
+        }
+      ]
+    },
+    {
+      "scorer": "literal_numeric",
+      "samples": [
+        {
+          "value": 1.0,
+          "history": [],
+          "sample_id": "match"
+        },
+        {
+          "value": 0.0,
+          "history": [],
+          "sample_id": "mismatch"
+        },
+        {
+          "value": 1.0,
+          "history": [],
+          "sample_id": "unicode"
+        },
+        {
+          "value": 0.0,
+          "history": [],
+          "sample_id": "whitespace"
+        }
+      ]
+    }
+  ]
+}

@@ -4,11 +4,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import type { SupabasePublicConfig } from "@/lib/supabase/public-config";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, config }: { mode: "login" | "signup"; config: SupabasePublicConfig | null }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const supabase = getSupabaseBrowserClient();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -17,6 +17,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
+    const supabase = getSupabaseBrowserClient(config);
     if (!supabase) {
       setPending(false);
       setMessage("Supabase is not configured for this deployment.");

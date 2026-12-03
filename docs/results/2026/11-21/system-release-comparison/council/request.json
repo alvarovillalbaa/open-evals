@@ -1,0 +1,1030 @@
+{
+  "plan": {
+    "schema": "open-evals-system-release-plan-v1",
+    "systemId": "check-amount",
+    "baselineBindingFingerprint": "1909afe07c8fbe9420108e25210c54c28223c6c865e3a36d54fe23705a6e6332",
+    "candidateBindingFingerprint": "1bb93cecb7a765472e7d55e39c886e72d587066dce7decec257528742102eb94",
+    "absoluteThreshold": 50,
+    "maximumRegression": 0,
+    "cases": [
+      {
+        "caseId": "regression",
+        "inputHash": "7b710b0050338ed8043d4d2987bb8d79782b64f7d1dd52d91b7ba4b60d9fda1c",
+        "baselineFingerprint": "5c832af3b7145520adf724304891d910212098b60575716e01e3d05b9cee0eeb",
+        "candidateFingerprint": "a3d8d7f362bd9e0d0af4b85d5c9dfe5f46c84280cf0ddd1dc0e1301bbdb2cb4e"
+      },
+      {
+        "caseId": "improvement",
+        "inputHash": "b31e72fb729b9121a40232b9b2a01ce9b31cf5ec04d691b0c37e6ad8414a15cc",
+        "baselineFingerprint": "0ee3d00a141eda5f19de2ee098db8eb760b7705d9077151a43d9b07a06407b20",
+        "candidateFingerprint": "39316cff2ed10581d6c856601b87c35d423bae1b0dd0af3af8b34a065af8a6ae"
+      }
+    ]
+  },
+  "sources": {
+    "baseline": [
+      {
+        "schema": "open-evals-system-artifact-v1",
+        "reference": {
+          "systemId": "check-amount",
+          "planSha256": "eb6b608e073509af13fe67f55bfe4120a8fbb514d4b9bde9a29b0d4da0a13067",
+          "driverSha256": "5769c9bb35647e3dc873a9c80977ccb404b3fb10719915fee341b53571dfa386",
+          "bindingFingerprint": "1909afe07c8fbe9420108e25210c54c28223c6c865e3a36d54fe23705a6e6332"
+        },
+        "request": {
+          "systemId": "check-amount",
+          "bindingFingerprint": "1909afe07c8fbe9420108e25210c54c28223c6c865e3a36d54fe23705a6e6332",
+          "caseId": "regression",
+          "input": {
+            "amount": 40,
+            "variant": "regression"
+          }
+        },
+        "plan": {
+          "schema": "open-evals-system-plan-v6",
+          "id": "check-amount",
+          "concurrency": 2,
+          "nodes": [
+            {
+              "id": "extract",
+              "kind": "llm",
+              "adapter": "fixture-llm",
+              "provider": "fixture-provider",
+              "model": "fixture-llm-model",
+              "instructions": "Run extract",
+              "dependsOn": [],
+              "reads": [],
+              "receiveInput": true,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            },
+            {
+              "id": "approve",
+              "kind": "agent",
+              "adapter": "fixture-agent",
+              "provider": "fixture-provider",
+              "model": "fixture-agent-model",
+              "instructions": "Run approve",
+              "dependsOn": [
+                "extract"
+              ],
+              "reads": [
+                "extract"
+              ],
+              "receiveInput": false,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            "approve"
+          ],
+          "checks": [
+            {
+              "id": "semantic-control",
+              "severity": "required",
+              "kind": "semantic",
+              "judge": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative"
+              },
+              "rubric": "The amount should match the approved control.",
+              "minimumScore": 80,
+              "evidence": [
+                {
+                  "id": "amount",
+                  "source": {
+                    "kind": "node_output",
+                    "node": "approve",
+                    "path": [
+                      "amount"
+                    ]
+                  }
+                }
+              ],
+              "council": [
+                {
+                  "id": "left",
+                  "adapter": "fixture-decisions",
+                  "provider": "openai-decisions",
+                  "model": "fixture-decisions-model",
+                  "minimumConfidence": 0.9
+                },
+                {
+                  "id": "right",
+                  "adapter": "fixture-semantic",
+                  "provider": "fixture-provider",
+                  "model": "fixture-judge-right"
+                }
+              ]
+            }
+          ]
+        },
+        "run": {
+          "schema": "open-evals-system-run-v6",
+          "planHash": "eb6b608e073509af13fe67f55bfe4120a8fbb514d4b9bde9a29b0d4da0a13067",
+          "inputHash": "7b710b0050338ed8043d4d2987bb8d79782b64f7d1dd52d91b7ba4b60d9fda1c",
+          "events": [
+            {
+              "type": "started",
+              "nodeId": "extract",
+              "inputHash": "7fc4857ccec4f050f91f6f55d72e3c8130ddc0d7717868c1649c3215eb362e4c"
+            },
+            {
+              "type": "completed",
+              "nodeId": "extract",
+              "receipt": {
+                "adapter": "fixture-llm",
+                "provider": "fixture-provider",
+                "model": "fixture-llm-model",
+                "requestId": "receipt-extract",
+                "output": {
+                  "amount": 40,
+                  "variant": "regression"
+                }
+              }
+            },
+            {
+              "type": "started",
+              "nodeId": "approve",
+              "inputHash": "d2ea979dede7f3ce9c3139e57812aa9164d09a05735f9c450c25a336a1afa8da"
+            },
+            {
+              "type": "completed",
+              "nodeId": "approve",
+              "receipt": {
+                "adapter": "fixture-agent",
+                "provider": "fixture-provider",
+                "model": "fixture-agent-model",
+                "requestId": "receipt-approve",
+                "output": {
+                  "amount": 40,
+                  "variant": "regression"
+                }
+              }
+            }
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "id": "approve",
+              "output": {
+                "amount": 40,
+                "variant": "regression"
+              }
+            }
+          ],
+          "evaluation": {
+            "passed": true,
+            "checks": [
+              {
+                "id": "semantic-control",
+                "kind": "semantic",
+                "severity": "required",
+                "status": "passed",
+                "eventIndices": [
+                  4
+                ]
+              }
+            ]
+          },
+          "judgments": [
+            {
+              "checkId": "semantic-control",
+              "evidenceHash": "963fd922ca1951f212e4a9247c4e192639f80acbd8e76b3d0a7a0af32b6ef935",
+              "council": {
+                "votes": [
+                  {
+                    "memberId": "left",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-decisions",
+                      "provider": "openai-decisions",
+                      "model": "fixture-decisions-model",
+                      "requestId": "fixture-decisions",
+                      "usage": {
+                        "inputTokens": 12,
+                        "outputTokens": 2
+                      },
+                      "decision": {
+                        "passProbability": 0.98,
+                        "evidenceConfidence": 0.99,
+                        "selectedEvidenceId": "amount"
+                      },
+                      "score": 100,
+                      "rationale": "Decisions selected this evidence for a confident pass.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "40"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "memberId": "right",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-semantic",
+                      "provider": "fixture-provider",
+                      "model": "fixture-judge-right",
+                      "requestId": "fixture-semantic-right",
+                      "score": 60,
+                      "rationale": "Compared the selected amount.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "40"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "handoffHash": "79549cc27af23f3fc352c5450e873dec51a804e633cf200b358db8018757d44e"
+              },
+              "status": "scored",
+              "receipt": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative",
+                "requestId": "fixture-semantic",
+                "score": 95,
+                "rationale": "Compared the selected amount.",
+                "citations": [
+                  {
+                    "evidenceId": "amount",
+                    "quote": "40"
+                  }
+                ]
+              }
+            }
+          ],
+          "fingerprint": "51540e4eb4d92c95fdf19a377fdeb383fb77da9245d6b9ee54089630903de551"
+        },
+        "decision": "pass",
+        "fingerprint": "5c832af3b7145520adf724304891d910212098b60575716e01e3d05b9cee0eeb"
+      },
+      {
+        "schema": "open-evals-system-artifact-v1",
+        "reference": {
+          "systemId": "check-amount",
+          "planSha256": "eb6b608e073509af13fe67f55bfe4120a8fbb514d4b9bde9a29b0d4da0a13067",
+          "driverSha256": "5769c9bb35647e3dc873a9c80977ccb404b3fb10719915fee341b53571dfa386",
+          "bindingFingerprint": "1909afe07c8fbe9420108e25210c54c28223c6c865e3a36d54fe23705a6e6332"
+        },
+        "request": {
+          "systemId": "check-amount",
+          "bindingFingerprint": "1909afe07c8fbe9420108e25210c54c28223c6c865e3a36d54fe23705a6e6332",
+          "caseId": "improvement",
+          "input": {
+            "amount": 44,
+            "variant": "improvement"
+          }
+        },
+        "plan": {
+          "schema": "open-evals-system-plan-v6",
+          "id": "check-amount",
+          "concurrency": 2,
+          "nodes": [
+            {
+              "id": "extract",
+              "kind": "llm",
+              "adapter": "fixture-llm",
+              "provider": "fixture-provider",
+              "model": "fixture-llm-model",
+              "instructions": "Run extract",
+              "dependsOn": [],
+              "reads": [],
+              "receiveInput": true,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            },
+            {
+              "id": "approve",
+              "kind": "agent",
+              "adapter": "fixture-agent",
+              "provider": "fixture-provider",
+              "model": "fixture-agent-model",
+              "instructions": "Run approve",
+              "dependsOn": [
+                "extract"
+              ],
+              "reads": [
+                "extract"
+              ],
+              "receiveInput": false,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            "approve"
+          ],
+          "checks": [
+            {
+              "id": "semantic-control",
+              "severity": "required",
+              "kind": "semantic",
+              "judge": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative"
+              },
+              "rubric": "The amount should match the approved control.",
+              "minimumScore": 80,
+              "evidence": [
+                {
+                  "id": "amount",
+                  "source": {
+                    "kind": "node_output",
+                    "node": "approve",
+                    "path": [
+                      "amount"
+                    ]
+                  }
+                }
+              ],
+              "council": [
+                {
+                  "id": "left",
+                  "adapter": "fixture-decisions",
+                  "provider": "openai-decisions",
+                  "model": "fixture-decisions-model",
+                  "minimumConfidence": 0.9
+                },
+                {
+                  "id": "right",
+                  "adapter": "fixture-semantic",
+                  "provider": "fixture-provider",
+                  "model": "fixture-judge-right"
+                }
+              ]
+            }
+          ]
+        },
+        "run": {
+          "schema": "open-evals-system-run-v6",
+          "planHash": "eb6b608e073509af13fe67f55bfe4120a8fbb514d4b9bde9a29b0d4da0a13067",
+          "inputHash": "b31e72fb729b9121a40232b9b2a01ce9b31cf5ec04d691b0c37e6ad8414a15cc",
+          "events": [
+            {
+              "type": "started",
+              "nodeId": "extract",
+              "inputHash": "a7eb2e553c6967fb7c0e696ecb1711c8d51a4a1ab5656f06c30a155f43676f36"
+            },
+            {
+              "type": "completed",
+              "nodeId": "extract",
+              "receipt": {
+                "adapter": "fixture-llm",
+                "provider": "fixture-provider",
+                "model": "fixture-llm-model",
+                "requestId": "receipt-extract",
+                "output": {
+                  "amount": 44,
+                  "variant": "improvement"
+                }
+              }
+            },
+            {
+              "type": "started",
+              "nodeId": "approve",
+              "inputHash": "bb779d00fe8c38953a860383b3c627d50760c170de3e303a8a3b747619e7df9e"
+            },
+            {
+              "type": "completed",
+              "nodeId": "approve",
+              "receipt": {
+                "adapter": "fixture-agent",
+                "provider": "fixture-provider",
+                "model": "fixture-agent-model",
+                "requestId": "receipt-approve",
+                "output": {
+                  "amount": 44,
+                  "variant": "improvement"
+                }
+              }
+            }
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "id": "approve",
+              "output": {
+                "amount": 44,
+                "variant": "improvement"
+              }
+            }
+          ],
+          "evaluation": {
+            "passed": false,
+            "checks": [
+              {
+                "id": "semantic-control",
+                "kind": "semantic",
+                "severity": "required",
+                "status": "failed",
+                "eventIndices": [
+                  4
+                ]
+              }
+            ]
+          },
+          "judgments": [
+            {
+              "checkId": "semantic-control",
+              "evidenceHash": "37a460b7cfb661c9eb35eef0910d8b1ab561adf75d0d176929b7f6fa5d7bb593",
+              "council": {
+                "votes": [
+                  {
+                    "memberId": "left",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-decisions",
+                      "provider": "openai-decisions",
+                      "model": "fixture-decisions-model",
+                      "requestId": "fixture-decisions",
+                      "usage": {
+                        "inputTokens": 12,
+                        "outputTokens": 2
+                      },
+                      "decision": {
+                        "passProbability": 0.02,
+                        "evidenceConfidence": 0.99,
+                        "selectedEvidenceId": "amount"
+                      },
+                      "score": 0,
+                      "rationale": "Decisions selected this evidence for a confident fail.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "44"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "memberId": "right",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-semantic",
+                      "provider": "fixture-provider",
+                      "model": "fixture-judge-right",
+                      "requestId": "fixture-semantic-right",
+                      "score": 60,
+                      "rationale": "Compared the selected amount.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "44"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "handoffHash": "1b8c3d57237ec49c5c954a35b56b5b5072636573f4476e00318710abda49865f"
+              },
+              "status": "scored",
+              "receipt": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative",
+                "requestId": "fixture-semantic",
+                "score": 60,
+                "rationale": "Compared the selected amount.",
+                "citations": [
+                  {
+                    "evidenceId": "amount",
+                    "quote": "44"
+                  }
+                ]
+              }
+            }
+          ],
+          "fingerprint": "5d18a017abe73eeee13c597ffe6d4eddb16eeb931885d8c6eee886f8738318b4"
+        },
+        "decision": "fail",
+        "fingerprint": "0ee3d00a141eda5f19de2ee098db8eb760b7705d9077151a43d9b07a06407b20"
+      }
+    ],
+    "candidate": [
+      {
+        "schema": "open-evals-system-artifact-v1",
+        "reference": {
+          "systemId": "check-amount",
+          "planSha256": "9e422aaffba193eefa1f2af8e073e82c6ec2e7c5f6067dff0fe58a57e2204506",
+          "driverSha256": "5769c9bb35647e3dc873a9c80977ccb404b3fb10719915fee341b53571dfa386",
+          "bindingFingerprint": "1bb93cecb7a765472e7d55e39c886e72d587066dce7decec257528742102eb94"
+        },
+        "request": {
+          "systemId": "check-amount",
+          "bindingFingerprint": "1bb93cecb7a765472e7d55e39c886e72d587066dce7decec257528742102eb94",
+          "caseId": "regression",
+          "input": {
+            "amount": 40,
+            "variant": "regression"
+          }
+        },
+        "plan": {
+          "schema": "open-evals-system-plan-v6",
+          "id": "check-amount",
+          "concurrency": 2,
+          "nodes": [
+            {
+              "id": "extract",
+              "kind": "llm",
+              "adapter": "fixture-llm",
+              "provider": "fixture-provider",
+              "model": "fixture-llm-model",
+              "instructions": "Run extract",
+              "dependsOn": [],
+              "reads": [],
+              "receiveInput": true,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            },
+            {
+              "id": "approve",
+              "kind": "agent",
+              "adapter": "fixture-agent",
+              "provider": "fixture-provider",
+              "model": "fixture-agent-model",
+              "instructions": "Candidate fixture",
+              "dependsOn": [
+                "extract"
+              ],
+              "reads": [
+                "extract"
+              ],
+              "receiveInput": false,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            "approve"
+          ],
+          "checks": [
+            {
+              "id": "semantic-control",
+              "severity": "required",
+              "kind": "semantic",
+              "judge": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative"
+              },
+              "rubric": "The amount should match the approved control.",
+              "minimumScore": 80,
+              "evidence": [
+                {
+                  "id": "amount",
+                  "source": {
+                    "kind": "node_output",
+                    "node": "approve",
+                    "path": [
+                      "amount"
+                    ]
+                  }
+                }
+              ],
+              "council": [
+                {
+                  "id": "left",
+                  "adapter": "fixture-decisions",
+                  "provider": "openai-decisions",
+                  "model": "fixture-decisions-model",
+                  "minimumConfidence": 0.9
+                },
+                {
+                  "id": "right",
+                  "adapter": "fixture-semantic",
+                  "provider": "fixture-provider",
+                  "model": "fixture-judge-right"
+                }
+              ]
+            }
+          ]
+        },
+        "run": {
+          "schema": "open-evals-system-run-v6",
+          "planHash": "9e422aaffba193eefa1f2af8e073e82c6ec2e7c5f6067dff0fe58a57e2204506",
+          "inputHash": "7b710b0050338ed8043d4d2987bb8d79782b64f7d1dd52d91b7ba4b60d9fda1c",
+          "events": [
+            {
+              "type": "started",
+              "nodeId": "extract",
+              "inputHash": "7fc4857ccec4f050f91f6f55d72e3c8130ddc0d7717868c1649c3215eb362e4c"
+            },
+            {
+              "type": "completed",
+              "nodeId": "extract",
+              "receipt": {
+                "adapter": "fixture-llm",
+                "provider": "fixture-provider",
+                "model": "fixture-llm-model",
+                "requestId": "receipt-extract",
+                "output": {
+                  "amount": 40,
+                  "variant": "regression"
+                }
+              }
+            },
+            {
+              "type": "started",
+              "nodeId": "approve",
+              "inputHash": "d2ea979dede7f3ce9c3139e57812aa9164d09a05735f9c450c25a336a1afa8da"
+            },
+            {
+              "type": "completed",
+              "nodeId": "approve",
+              "receipt": {
+                "adapter": "fixture-agent",
+                "provider": "fixture-provider",
+                "model": "fixture-agent-model",
+                "requestId": "receipt-approve",
+                "output": {
+                  "amount": 44,
+                  "variant": "regression"
+                }
+              }
+            }
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "id": "approve",
+              "output": {
+                "amount": 44,
+                "variant": "regression"
+              }
+            }
+          ],
+          "evaluation": {
+            "passed": false,
+            "checks": [
+              {
+                "id": "semantic-control",
+                "kind": "semantic",
+                "severity": "required",
+                "status": "failed",
+                "eventIndices": [
+                  4
+                ]
+              }
+            ]
+          },
+          "judgments": [
+            {
+              "checkId": "semantic-control",
+              "evidenceHash": "37a460b7cfb661c9eb35eef0910d8b1ab561adf75d0d176929b7f6fa5d7bb593",
+              "council": {
+                "votes": [
+                  {
+                    "memberId": "left",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-decisions",
+                      "provider": "openai-decisions",
+                      "model": "fixture-decisions-model",
+                      "requestId": "fixture-decisions",
+                      "usage": {
+                        "inputTokens": 12,
+                        "outputTokens": 2
+                      },
+                      "decision": {
+                        "passProbability": 0.02,
+                        "evidenceConfidence": 0.99,
+                        "selectedEvidenceId": "amount"
+                      },
+                      "score": 0,
+                      "rationale": "Decisions selected this evidence for a confident fail.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "44"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "memberId": "right",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-semantic",
+                      "provider": "fixture-provider",
+                      "model": "fixture-judge-right",
+                      "requestId": "fixture-semantic-right",
+                      "score": 60,
+                      "rationale": "Compared the selected amount.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "44"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "handoffHash": "1b8c3d57237ec49c5c954a35b56b5b5072636573f4476e00318710abda49865f"
+              },
+              "status": "scored",
+              "receipt": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative",
+                "requestId": "fixture-semantic",
+                "score": 60,
+                "rationale": "Compared the selected amount.",
+                "citations": [
+                  {
+                    "evidenceId": "amount",
+                    "quote": "44"
+                  }
+                ]
+              }
+            }
+          ],
+          "fingerprint": "fdf6f4341e3db603e078da590fd72be4e147d76c06ac2ecace7116cfda1ecef5"
+        },
+        "decision": "fail",
+        "fingerprint": "a3d8d7f362bd9e0d0af4b85d5c9dfe5f46c84280cf0ddd1dc0e1301bbdb2cb4e"
+      },
+      {
+        "schema": "open-evals-system-artifact-v1",
+        "reference": {
+          "systemId": "check-amount",
+          "planSha256": "9e422aaffba193eefa1f2af8e073e82c6ec2e7c5f6067dff0fe58a57e2204506",
+          "driverSha256": "5769c9bb35647e3dc873a9c80977ccb404b3fb10719915fee341b53571dfa386",
+          "bindingFingerprint": "1bb93cecb7a765472e7d55e39c886e72d587066dce7decec257528742102eb94"
+        },
+        "request": {
+          "systemId": "check-amount",
+          "bindingFingerprint": "1bb93cecb7a765472e7d55e39c886e72d587066dce7decec257528742102eb94",
+          "caseId": "improvement",
+          "input": {
+            "amount": 44,
+            "variant": "improvement"
+          }
+        },
+        "plan": {
+          "schema": "open-evals-system-plan-v6",
+          "id": "check-amount",
+          "concurrency": 2,
+          "nodes": [
+            {
+              "id": "extract",
+              "kind": "llm",
+              "adapter": "fixture-llm",
+              "provider": "fixture-provider",
+              "model": "fixture-llm-model",
+              "instructions": "Run extract",
+              "dependsOn": [],
+              "reads": [],
+              "receiveInput": true,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            },
+            {
+              "id": "approve",
+              "kind": "agent",
+              "adapter": "fixture-agent",
+              "provider": "fixture-provider",
+              "model": "fixture-agent-model",
+              "instructions": "Candidate fixture",
+              "dependsOn": [
+                "extract"
+              ],
+              "reads": [
+                "extract"
+              ],
+              "receiveInput": false,
+              "output": {
+                "type": "object",
+                "required": {
+                  "amount": "number"
+                }
+              }
+            }
+          ],
+          "outputs": [
+            "approve"
+          ],
+          "checks": [
+            {
+              "id": "semantic-control",
+              "severity": "required",
+              "kind": "semantic",
+              "judge": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative"
+              },
+              "rubric": "The amount should match the approved control.",
+              "minimumScore": 80,
+              "evidence": [
+                {
+                  "id": "amount",
+                  "source": {
+                    "kind": "node_output",
+                    "node": "approve",
+                    "path": [
+                      "amount"
+                    ]
+                  }
+                }
+              ],
+              "council": [
+                {
+                  "id": "left",
+                  "adapter": "fixture-decisions",
+                  "provider": "openai-decisions",
+                  "model": "fixture-decisions-model",
+                  "minimumConfidence": 0.9
+                },
+                {
+                  "id": "right",
+                  "adapter": "fixture-semantic",
+                  "provider": "fixture-provider",
+                  "model": "fixture-judge-right"
+                }
+              ]
+            }
+          ]
+        },
+        "run": {
+          "schema": "open-evals-system-run-v6",
+          "planHash": "9e422aaffba193eefa1f2af8e073e82c6ec2e7c5f6067dff0fe58a57e2204506",
+          "inputHash": "b31e72fb729b9121a40232b9b2a01ce9b31cf5ec04d691b0c37e6ad8414a15cc",
+          "events": [
+            {
+              "type": "started",
+              "nodeId": "extract",
+              "inputHash": "a7eb2e553c6967fb7c0e696ecb1711c8d51a4a1ab5656f06c30a155f43676f36"
+            },
+            {
+              "type": "completed",
+              "nodeId": "extract",
+              "receipt": {
+                "adapter": "fixture-llm",
+                "provider": "fixture-provider",
+                "model": "fixture-llm-model",
+                "requestId": "receipt-extract",
+                "output": {
+                  "amount": 44,
+                  "variant": "improvement"
+                }
+              }
+            },
+            {
+              "type": "started",
+              "nodeId": "approve",
+              "inputHash": "bb779d00fe8c38953a860383b3c627d50760c170de3e303a8a3b747619e7df9e"
+            },
+            {
+              "type": "completed",
+              "nodeId": "approve",
+              "receipt": {
+                "adapter": "fixture-agent",
+                "provider": "fixture-provider",
+                "model": "fixture-agent-model",
+                "requestId": "receipt-approve",
+                "output": {
+                  "amount": 40,
+                  "variant": "improvement"
+                }
+              }
+            }
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "id": "approve",
+              "output": {
+                "amount": 40,
+                "variant": "improvement"
+              }
+            }
+          ],
+          "evaluation": {
+            "passed": true,
+            "checks": [
+              {
+                "id": "semantic-control",
+                "kind": "semantic",
+                "severity": "required",
+                "status": "passed",
+                "eventIndices": [
+                  4
+                ]
+              }
+            ]
+          },
+          "judgments": [
+            {
+              "checkId": "semantic-control",
+              "evidenceHash": "963fd922ca1951f212e4a9247c4e192639f80acbd8e76b3d0a7a0af32b6ef935",
+              "council": {
+                "votes": [
+                  {
+                    "memberId": "left",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-decisions",
+                      "provider": "openai-decisions",
+                      "model": "fixture-decisions-model",
+                      "requestId": "fixture-decisions",
+                      "usage": {
+                        "inputTokens": 12,
+                        "outputTokens": 2
+                      },
+                      "decision": {
+                        "passProbability": 0.98,
+                        "evidenceConfidence": 0.99,
+                        "selectedEvidenceId": "amount"
+                      },
+                      "score": 100,
+                      "rationale": "Decisions selected this evidence for a confident pass.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "40"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "memberId": "right",
+                    "status": "scored",
+                    "receipt": {
+                      "adapter": "fixture-semantic",
+                      "provider": "fixture-provider",
+                      "model": "fixture-judge-right",
+                      "requestId": "fixture-semantic-right",
+                      "score": 60,
+                      "rationale": "Compared the selected amount.",
+                      "citations": [
+                        {
+                          "evidenceId": "amount",
+                          "quote": "40"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "handoffHash": "79549cc27af23f3fc352c5450e873dec51a804e633cf200b358db8018757d44e"
+              },
+              "status": "scored",
+              "receipt": {
+                "adapter": "fixture-semantic",
+                "provider": "fixture-provider",
+                "model": "fixture-qualitative",
+                "requestId": "fixture-semantic",
+                "score": 95,
+                "rationale": "Compared the selected amount.",
+                "citations": [
+                  {
+                    "evidenceId": "amount",
+                    "quote": "40"
+                  }
+                ]
+              }
+            }
+          ],
+          "fingerprint": "5a8c72d5abd2defa2d13d9eab65c9b612f154c311da89464d2561712c6e8f9c0"
+        },
+        "decision": "pass",
+        "fingerprint": "39316cff2ed10581d6c856601b87c35d423bae1b0dd0af3af8b34a065af8a6ae"
+      }
+    ]
+  }
+}

@@ -1,27 +1,20 @@
-import { importBenchmark, type BenchmarkFamily, type JsonValue } from "@open-evals/core";
-import { persistBenchmarkImport } from "@open-evals/db";
-import { authErrorResponse, requireRouteAuth } from "@/lib/auth";
+import { BENCHMARK_IMPORT_BYTES, BenchmarkImportError, parseJsonWithUniqueKeys, prepareBenchmarkImport } from "@open-evals/core";
+import { isDatabaseUnavailable, persistBenchmarkImport } from "@open-evals/db";
+import { requireRouteAuth } from "@/lib/auth";
+import { instructionErrorResponse, instructionJson, readInstructionJson } from "@/lib/instruction-request";
 
 export async function POST(request: Request) {
   try {
     const auth = await requireRouteAuth("editor", "evals:write");
-    const body = (await request.json()) as {
-      family?: BenchmarkFamily;
-      version?: string;
-      sourceName?: string;
-      license?: string;
-      payload?: string | JsonValue[];
-    };
-    if (!body.family || !body.payload) return Response.json({ error: "family_and_payload_required" }, { status: 400 });
-    const result = importBenchmark({
-      family: body.family,
-      version: body.version ?? "user-supplied",
-      sourceName: body.sourceName ?? "api-import",
-      license: body.license ?? "user-supplied",
-      payload: body.payload
-    });
-    return Response.json(await persistBenchmarkImport(auth.workspaceId, result), { status: 201 });
+    const { source, result } = prepareBenchmarkImport(
+      await readInstructionJson(request, parseJsonWithUniqueKeys, BENCHMARK_IMPORT_BYTES)
+    );
+    const saved = await persistBenchmarkImport(auth.workspaceId, result, source);
+    const status = saved.replayed ? 200 : 201;
+    return instructionJson(source.sourceSha256 === null ? saved : { receipt: saved.receipt, replayed: saved.replayed }, status);
   } catch (error) {
-    return authErrorResponse(error);
+    if (error instanceof BenchmarkImportError) return instructionJson({ error: error.message }, 400);
+    if (isDatabaseUnavailable(error)) return instructionJson({ error: "database_unavailable" }, 503);
+    return instructionErrorResponse(error);
   }
 }

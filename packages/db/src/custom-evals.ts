@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { queryRows, withTransaction } from "./service";
+import { enginePrivateSet } from "./engine-run-profile";
 
 export interface CustomEvalScope {
   workspaceId: string;
@@ -270,7 +271,7 @@ export async function listCustomEvalSets(workspaceId: string): Promise<CustomEva
       `select ${VERSION_COLUMNS}, s.name as "setName", statistics."versionCount", statistics."minimumVersion"
         from eval_sets s ${SET_STATISTICS}
         join eval_set_versions v on v.eval_set_id = s.id and v.version = statistics."maximumVersion"
-        where s.workspace_id = $1 and exists (
+        where s.workspace_id = $1 and not ${enginePrivateSet("s")} and exists (
           select 1 from eval_set_versions owned where owned.eval_set_id = s.id
             and owned.contract ->> 'schemaVersion' = 'custom-eval-set-v1'
         ) order by s.id limit 100`,

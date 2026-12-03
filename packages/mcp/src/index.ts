@@ -17,7 +17,7 @@ export const tools = {
     return text(await get("/api/v1/campaigns"));
   },
   create_draft_run_plan(): McpToolResult {
-    return text({ status: "requires_rows_eval_set_and_target", endpoint: "/api/v1/run-plans/resolve" });
+    return text({ status: "requires_workspace_engine_request", endpoint: "/api/v1/run-plans/resolve" });
   },
   create_draft_optimization_campaign(): McpToolResult {
     return { ...text({ status: "approval_required", resource: "optimization_campaign" }), requiresApproval: true };

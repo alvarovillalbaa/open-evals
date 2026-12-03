@@ -1,18 +1,22 @@
 const MAX_REQUEST_BYTES = 2 * 1024 * 1024;
 
 export class InstructionRequestError extends Error {
-  constructor(readonly status: number, message: string) {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
     this.name = "InstructionRequestError";
   }
 }
 
 /** Call only after authentication; Content-Length alone does not bound a stream. */
-export async function readInstructionJson(request: Request): Promise<unknown> {
+export async function readInstructionJson(request: Request, parse: (text: string) => unknown = JSON.parse,
+  maxBytes = MAX_REQUEST_BYTES): Promise<unknown> {
   const mediaType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
   if (mediaType !== "application/json") throw new InstructionRequestError(400, "json_content_type_required");
   const declared = request.headers.get("content-length");
-  if (declared && /^\d+$/.test(declared) && Number(declared) > MAX_REQUEST_BYTES) {
+  if (declared && /^\d+$/.test(declared) && Number(declared) > maxBytes) {
     throw new InstructionRequestError(413, "instruction_request_too_large");
   }
   if (!request.body) throw new InstructionRequestError(400, "json_body_required");
@@ -24,7 +28,7 @@ export async function readInstructionJson(request: Request): Promise<unknown> {
       const chunk = await reader.read();
       if (chunk.done) break;
       length += chunk.value.byteLength;
-      if (length > MAX_REQUEST_BYTES) {
+      if (length > maxBytes) {
         await reader.cancel().catch(() => undefined);
         throw new InstructionRequestError(413, "instruction_request_too_large");
       }
@@ -36,7 +40,7 @@ export async function readInstructionJson(request: Request): Promise<unknown> {
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch (error) {
     if (error instanceof InstructionRequestError) throw error;
     throw new InstructionRequestError(400, "invalid_json_body");

@@ -1,5 +1,5 @@
 import { normalizeGenericTrace, stableHash, type CanonicalTrace, type JsonValue } from "@open-evals/core";
-import { redactValue } from "./redaction";
+import { redactTracePayload } from "./redaction";
 
 export interface CapabilityReport {
   ok: boolean;
@@ -60,7 +60,7 @@ export class GenericJsonTraceAdapter implements TraceSourceAdapter {
     const duplicates: string[] = [];
     const traces: CanonicalTrace[] = [];
     for (const raw of rawRecords) {
-      const payload = request.redact ? redactValue(raw) : raw;
+      const payload = request.redact ? redactTracePayload(raw) : raw;
       const trace = await this.normalizeTrace(payload);
       const key = `${trace.source}:${trace.externalTraceId}:${trace.contentHash}`;
       if (seen.has(key)) {

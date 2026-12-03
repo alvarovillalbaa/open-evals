@@ -1,0 +1,32 @@
+{
+  "Elena": {
+    "evidence_sha256": "571208324098d5aff63816a1a3e48929eab6736ada9c9c302ca9e346d4fd8e7c",
+    "group": "group-holdout-elena",
+    "id": "case-elena",
+    "source_sha256": "8fd96c08859897a53eaf4168b40549f546045c661c436592564a120acdb18102"
+  },
+  "Faye": {
+    "evidence_sha256": "2d0d48b534d1aaa05034f147a08d449925da1ea0ec6c288c3cf090c0d9d141ea",
+    "group": "group-holdout-faye",
+    "id": "case-faye",
+    "source_sha256": "ba7f98df0088a8ebb3fa82f9272d96d442b0b2469fa63c4a62d0ca6a61dc80ce"
+  },
+  "Gwen": {
+    "evidence_sha256": "e0ca9121efc213307454201559b8314da7792c3d0898f52398becddca61becf6",
+    "group": "group-holdout-gwen",
+    "id": "case-gwen",
+    "source_sha256": "f4b838be1d331041c53ad4af88bc4d85a3c8de746ff5e7861d500b2a21a3ccc0"
+  },
+  "Hana": {
+    "evidence_sha256": "3a913bffffc057b3860841129d8950b411c6818658626f5c923b46c0ea2b7a91",
+    "group": "group-holdout-hana",
+    "id": "case-hana",
+    "source_sha256": "da1ad1c8ab3cc0c64791480bd1d2d6b1a4a2d549a878c1c83d4872d5775610b3"
+  },
+  "Iris": {
+    "evidence_sha256": "775a639b273cfed889aaf1b8ae025c0cd91642bb6343665dc5fb36b4ba7dd616",
+    "group": "group-holdout-iris",
+    "id": "case-iris",
+    "source_sha256": "2fd8e5cf675d07dc6abbb78467fbc4c517c3d30e9c1b9fff4c86f56a47f3739b"
+  }
+}

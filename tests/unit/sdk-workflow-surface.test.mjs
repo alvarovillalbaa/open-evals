@@ -40,7 +40,7 @@ function sourceText(relative) {
   } finally { closeSync(descriptor); }
 }
 
-async function loadActual(relative, bindings = {}, fetchFixture) {
+async function loadActual(relative, bindings = {}, fetchFixture, sources = {}) {
   const env = Object.create(null), fetchCalls = [];
   const context = createContext({
     process: { env }, Response,
@@ -50,24 +50,39 @@ async function loadActual(relative, bindings = {}, fetchFixture) {
       return fetchFixture(url, options, fetchCalls.length - 1);
     }
   }, { codeGeneration: { strings: false, wasm: false } });
-  const linked = [];
-  const transformed = nativeSwc.transformSync(sourceText(relative), false, Buffer.from(JSON.stringify({
-    filename: relative, swcrc: false, configFile: false, sourceMaps: false,
-    jsc: { parser: { syntax: "typescript", tsx: false }, target: "es2022" }, module: { type: "es6" }
-  })));
-  assert.ok(transformed && typeof transformed.code === "string" && Buffer.byteLength(transformed.code) > 0
-    && Buffer.byteLength(transformed.code) <= TRANSFORMED_LIMIT, "Bounded native SWC JavaScript output required");
-  const module = new SourceTextModule(transformed.code, { context, identifier: relative });
-  await module.link(specifier => {
-    linked.push(specifier);
-    assert.ok(Object.hasOwn(bindings, specifier), `Unexpected module import: ${specifier}`);
-    const exports = bindings[specifier];
+  const graph = { ...sources, [relative]: bindings };
+  const modules = new Map(), linked = new Map();
+  function load(identifier) {
+    if (modules.has(identifier)) return modules.get(identifier);
+    const transformed = nativeSwc.transformSync(sourceText(identifier), false, Buffer.from(JSON.stringify({
+      filename: identifier, swcrc: false, configFile: false, sourceMaps: false,
+      jsc: { parser: { syntax: "typescript", tsx: false }, target: "es2022" }, module: { type: "es6" }
+    })));
+    assert.ok(transformed && typeof transformed.code === "string" && Buffer.byteLength(transformed.code) > 0
+      && Buffer.byteLength(transformed.code) <= TRANSFORMED_LIMIT, "Bounded native SWC JavaScript output required");
+    const module = new SourceTextModule(transformed.code, { context, identifier });
+    modules.set(identifier, module);
+    linked.set(identifier, new Set());
+    return module;
+  }
+  const module = load(relative);
+  await module.link((specifier, importer) => {
+    const dependencies = graph[importer.identifier];
+    linked.get(importer.identifier).add(specifier);
+    assert.ok(Object.hasOwn(dependencies, specifier), `Unexpected module import: ${importer.identifier} -> ${specifier}`);
+    const exports = dependencies[specifier];
+    if (typeof exports === "string") {
+      assert.ok(Object.hasOwn(graph, exports), `Undeclared source: ${exports}`);
+      return load(exports);
+    }
     return new SyntheticModule(Object.keys(exports), function () {
       for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
     }, { context, identifier: `authored-fixture:${specifier}` });
   });
+  for (const [identifier, imports] of linked) {
+    assert.deepEqual(imports, new Set(Object.keys(graph[identifier])), `Actual imports changed: ${identifier}`);
+  }
   await module.evaluate();
-  assert.deepEqual(new Set(linked), new Set(Object.keys(bindings)), "actual module imports changed");
   return { namespace: module.namespace, env, fetchCalls };
 }
 
@@ -80,11 +95,90 @@ async function cli(args) {
   const promptNames = ["diffPromptDetails", "makePromptReviewFile", "readPromptDefinitionFile", "readPromptDetailFile",
     "readPromptDraftFile", "readPromptReviewFile", "writePromptJsonFile"];
   const promptFiles = { PromptFileError, ...Object.fromEntries(promptNames.map(name => [name, forbidden(`prompt:${name}`)])) };
+  const source = name => `apps/cli/src/${name}.ts`;
+  const core = name => `../../../packages/core/src/${name}`;
+  const blocked = names => Object.fromEntries(names.trim().split(/\s+/).map(name => [name, forbidden(name)]));
+  const session = { WorkspaceEvalCliError: class extends Error {}, ...blocked("isLoopbackWorkspace readWorkspaceSessionCookie") };
+  const files = blocked("readBytes writePrivateBytes");
+  const fileApi = names => blocked(`runWorkspaceFileCli workspaceSessionOptions${names ? ` ${names}` : ""}`);
+  const sources = {
+    [source("cli-args")]: {},
+    [source("workspace-suite-command")]: {
+      "./workspace-file-command.ts": fileApi(),
+      "./workspace-suite.ts": blocked("runWorkspaceSuite"),
+    },
+    [source("workspace-gym-command")]: {
+      [core("workspace-gym-run.ts")]: blocked(`
+        checkGymJudgmentWorkerResponse readGymReleaseWorkerReport readWorkspaceGymDraft readWorkspaceGymEpisode
+        readWorkspaceGymJudgmentSelection readWorkspaceGymRelease WORKSPACE_GYM_JUDGE_VIEW_BYTES
+        WORKSPACE_GYM_JUDGMENT_REQUEST_BYTES WORKSPACE_GYM_JUDGMENT_RESPONSE_BYTES WORKSPACE_GYM_PLAN_BYTES
+        WORKSPACE_GYM_RECORD_BYTES WORKSPACE_GYM_RELEASE_BYTES
+      `),
+      [core("workspace-engine-run.ts")]: blocked("isEngineRunId"),
+      [core("workspace-gym-study.ts")]: blocked("readGymStudyEvidence"),
+      [core("hash.ts")]: blocked("textHash"),
+      [core("strict-json.ts")]: blocked("parseJsonWithUniqueKeys"),
+      "./private-files.ts": files,
+      "./workspace-file-command.ts": fileApi("workspaceFileRequest"),
+      "./workspace-session.ts": session,
+    },
+    [source("workspace-campaign-command")]: {
+      "node:util": blocked("isDeepStrictEqual"),
+      [core("hash.ts")]: blocked("stableHash"),
+      [core("scenario-campaign-artifact.mjs")]: blocked("readScenarioCampaignRequest replayScenarioCampaignArtifact SCENARIO_CAMPAIGN_ARTIFACT_BYTES"),
+      [core("scenario-campaign-comparison.mjs")]: blocked("sealScenarioCampaignComparison SCENARIO_COMPARISON_PLAN_BYTES"),
+      [core("scenario-study.mjs")]: blocked(`
+        readScenarioStudyEmbeddingInputs readScenarioStudyEmbeddingRequest readWorkspaceScenarioStudyCollect
+        readWorkspaceScenarioStudyResult SCENARIO_STUDY_EMBEDDING_INPUTS_BYTES SCENARIO_STUDY_PLAN_BYTES
+        SCENARIO_STUDY_RECORD_BYTES SCENARIO_STUDY_RUN_BYTES
+      `),
+      [core("workspace-engine-run.ts")]: blocked("isEngineRunId"),
+      "./private-files.ts": files,
+      "./workspace-file-command.ts": fileApi("parseWorkspaceJson workspaceFileRequest"),
+      "./workspace-session.ts": session,
+    },
+    [source("workspace-calibration-command")]: {
+      "./workspace-calibration.ts": blocked("runWorkspaceCalibration"),
+      "./workspace-file-command.ts": fileApi(),
+    },
+    [source("workspace-eval-command")]: {
+      "node:child_process": blocked("spawnSync"),
+      "node:util": blocked("isDeepStrictEqual"),
+      [core("hash.ts")]: blocked("stableHash stableStringify"),
+      [core("workspace-engine-run.ts")]: blocked(`
+        BATCHED_ENGINE_PLAN_SCHEMA PINNED_ENGINE_PLAN_SCHEMA SPAN_ENGINE_PLAN_SCHEMA ENGINE_EVAL_SET_IMPORT_SCHEMA
+        ENGINE_EVAL_SET_PACKAGE_BYTES ENGINE_RECORD_BYTES isEngineRunId prepareEngineEvalSetImport
+        prepareWorkspaceEngineDraft prepareWorkspaceReleaseMatrixRequest prepareWorkspaceReleaseRequest readEngineEvalSetPackage
+        readWorkspaceReleaseMatrixReview readWorkspaceReleaseRun sealEngineEvalSetPackage validateWorkspaceReleaseArtifact
+      `),
+      [core("strict-json.ts")]: blocked("parseJsonWithRootFields"),
+      "./cli-args.ts": source("cli-args"),
+      "./private-files.ts": files,
+      "./workspace-dataset-command.ts": blocked("pinnedVersionContent readVersion"),
+      "./workspace-eval.ts": blocked("runWorkspaceEval"),
+      "./workspace-file-command.ts": fileApi("parseWorkspaceJson workspaceEndpoint workspaceFileRequest"),
+      "./workspace-session.ts": session,
+    },
+    [source("workspace-improve-command")]: {
+      "./workspace-experiments.ts": blocked("runWorkspaceExperiment"),
+      "./workspace-file-command.ts": fileApi(),
+      "./workspace-optimize.ts": blocked("runWorkspaceOptimizer"),
+      "./workspace-release.ts": blocked("runWorkspaceRelease"),
+      "./workspace-release-evidence-command.ts": blocked("runWorkspaceReleaseEvidence"),
+    },
+  };
   const loaded = await loadActual(CLI, {
-    "node:fs/promises": { readFile: forbidden("file:read") },
     "@open-evals/sdk": { OpenEvalsClient, OpenEvalsHttpError, normalizePromptEndpoint: forbidden("sdk:normalize") },
-    "./prompt-files": promptFiles
-  });
+    "./prompt-files": promptFiles,
+    "./workspace-session": session,
+    "./cli-args": source("cli-args"),
+    "./workspace-suite-command": source("workspace-suite-command"),
+    "./workspace-gym-command": source("workspace-gym-command"),
+    "./workspace-campaign-command": source("workspace-campaign-command"),
+    "./workspace-calibration-command": source("workspace-calibration-command"),
+    "./workspace-eval-command": source("workspace-eval-command"),
+    "./workspace-improve-command.ts": source("workspace-improve-command"),
+  }, undefined, sources);
   const code = await loaded.namespace.runCli(args, { stdout: text => stdout.push(text), stderr: text => stderr.push(text), env: {} });
   assert.deepEqual(loaded.fetchCalls, [], "CLI unexpectedly fetched");
   assert.deepEqual(calls, [], "CLI touched a file or SDK dependency");
@@ -140,7 +234,19 @@ test("SW04 actual global CLI help advertises retained workflows and SDK guidance
   assert.equal(result.code, 0);
   assert.equal(result.stderr, "");
   const help = JSON.parse(result.stdout);
-  for (const command of ["eval run --file PATH", "scenario run --file PATH", "benchmark run --file PATH", "benchmark list",
+  for (const command of ["eval run --file run.json", "scenario run --file PATH --scenario-registry FILE --execute [--out PATH]",
+    "eval step --file step.json", "eval status --run-id ID", "eval cancel --file cancel.json",
+    "eval export --run-id ID [--artifact-fingerprint SHA256] --out PATH",
+    "eval verify --run-id ID --artifact-fingerprint SHA256",
+    "calibration fit --file fit-request.json [--review-submissions submissions.json] --out fit.json",
+    "calibration qualify --file holdout-request.json --fit fit.json [--review-submissions submissions.json] --out qualification.json",
+    "optimize start --file approved-study.json --out study.json", "optimize status --run-id ID",
+    "experiment prepare --file study-request.json --out review.json", "experiment enroll --file review.json",
+    "experiment status --experiment-id ID", "experiment continue --experiment-id ID --file next-round.json --out continuation.json",
+    "release request --file release-request.json --out review.json", "release apply --file approved.json --out receipt.json",
+    "benchmark run --file PATH [--kind native|sources|sequence|harbor] [--out PATH]", "benchmark list",
+    "benchmark import --file source.json --source-file data.jsonl --out receipt.json",
+    "benchmark inputs --file receipt.json --out inputs.json",
     "prompt create --file definition.json", "prompt preview --definition-id ID --file draft.json --out reviewed.json",
     "prompt push --file reviewed.json", "prompt diff --left left-pull.json --right right-pull.json"]) {
     assert.ok(help.commands.includes(command), command);
@@ -151,12 +257,27 @@ test("SW04 actual global CLI help advertises retained workflows and SDK guidance
   assert.ok(help.notes.some(note => note.includes("SDK") && note.includes("/evals/sdk")));
 });
 
-test("SW05 eval scenario benchmark and prompt group help remain usable without side effects", async () => {
-  for (const group of ["eval", "scenario", "benchmark", "prompt"]) {
+test("SW05 command group help remains usable without side effects", async () => {
+  for (const group of ["eval", "suite", "gym", "campaign", "scenario", "benchmark", "prompt", "optimize", "experiment", "calibration", "release"]) {
     const result = await cli([group, "--help", "--json"]);
     assert.equal(result.code, 0, group);
     assert.equal(result.stderr, "", group);
     assert.ok(JSON.parse(result.stdout).commands.some(command => command.startsWith(`${group} `)), group);
+  }
+});
+
+test("optimize start requires an approved request and output path before any work", async () => {
+  const result = await cli(["optimize", "start", "--file", "study.json", "--json"]);
+  assert.equal(result.code, 1);
+  assert.equal(result.stdout, "");
+  assert.deepEqual(JSON.parse(result.stderr), { ok: false, error: "missing_required_flag", option: "--out" });
+});
+
+test("SW05 native run commands never fall through to the remote SDK", async () => {
+  for (const group of ["scenario", "benchmark"]) {
+    const result = await cli([group, "run", "--file", "fixture.json", "--json"]);
+    assert.equal(result.code, 1);
+    assert.equal(JSON.parse(result.stderr).error, "native_file_run_requires_executable");
   }
 });
 
@@ -194,7 +315,7 @@ test("SW09 the three MCP preparation tools preserve approval flags and do not ex
   const loaded = await loadActual(MCP);
   loaded.env.OPEN_EVALS_URL = "https://service.example.invalid";
   const plan = toolPayload(await loaded.namespace.tools.create_draft_run_plan());
-  assert.deepEqual(plan.payload, { status: "requires_rows_eval_set_and_target", endpoint: "/api/v1/run-plans/resolve" });
+  assert.deepEqual(plan.payload, { status: "requires_workspace_engine_request", endpoint: "/api/v1/run-plans/resolve" });
   assert.equal(Object.hasOwn(plan.result, "requiresApproval"), false);
   const campaign = toolPayload(await loaded.namespace.tools.create_draft_optimization_campaign());
   assert.deepEqual(campaign.payload, { status: "approval_required", resource: "optimization_campaign" });

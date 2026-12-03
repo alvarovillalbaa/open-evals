@@ -1,9 +1,13 @@
 import {
+  CUSTOM_DATASET_TRANSFER_SAVE_SCHEMA,
+  CUSTOM_DATASET_TRANSFER_SCHEMA,
   CustomDatasetError,
   customDatasetHeadFromRecord,
   parseCustomDatasetVersionRecord,
   prepareCustomDatasetDraft,
   prepareCustomDatasetSaveRequest,
+  prepareCustomDatasetTransferDraft,
+  prepareCustomDatasetTransferSaveRequest,
   prepareCustomDatasetVersionRecord,
   resolveCustomDatasetPreview,
   restoreCustomDatasetVersionRecord
@@ -75,13 +79,19 @@ export async function readCustomDatasetDetail(workspaceId: string, datasetId: st
 }
 
 export async function previewCustomDataset(workspaceId: string, value: unknown) {
-  const draft = prepareCustomDatasetDraft(value);
+  const schemaVersion = (value as { schemaVersion?: unknown } | null)?.schemaVersion;
+  const draft = schemaVersion === CUSTOM_DATASET_TRANSFER_SCHEMA
+    ? prepareCustomDatasetTransferDraft(workspaceId, value)
+    : prepareCustomDatasetDraft(value);
   const head = await getCustomDatasetHead(workspaceId, draft.datasetId);
   return resolveCustomDatasetPreview({ workspaceId, draft, head });
 }
 
 export async function saveCustomDataset(auth: RouteAuthContext, value: unknown) {
-  const request = prepareCustomDatasetSaveRequest(value);
+  const schemaVersion = (value as { schemaVersion?: unknown } | null)?.schemaVersion;
+  const request = schemaVersion === CUSTOM_DATASET_TRANSFER_SAVE_SCHEMA
+    ? prepareCustomDatasetTransferSaveRequest(auth.workspaceId, value)
+    : prepareCustomDatasetSaveRequest(value);
   const result = await saveCustomDatasetVersion({ workspaceId: auth.workspaceId, actorId: auth.user.id }, request, {
     prepare: prepareCustomDatasetVersionRecord,
     restore: restoreCustomDatasetVersionRecord

@@ -1,5 +1,7 @@
 # SDK trace evidence
 
+Last updated 2026-12-02
+
 Connect application instrumentation through the TypeScript or Python SDK.
 Trace and span records supply evidence for evaluations and prompt improvement.
 The product has no manual trace-upload form, CLI trace-file command or MCP
@@ -10,9 +12,12 @@ which explains the supported SDK workflow without sending data itself.
 
 The TypeScript source is [packages/sdk/src/index.ts](../packages/sdk/src/index.ts).
 The Python source is
-[open_evals_sdk.py](../python/open_evals_optimizers/src/open_evals_sdk.py).
-These are repository SDK modules; no public npm/PyPI installation is established
-by this guide.
+[open_evals_sdk.py](../python/open_evals_sdk/src/open_evals_sdk.py).
+The Python client is an independent source package. From a repository checkout,
+run `python3 -m pip install ./python/open_evals_sdk`. See the
+[package guide](../python/open_evals_sdk/README.md) for compatibility.
+Consuming projects should pin the Git commit and VCS subdirectory.
+No public npm/PyPI release is established by this guide.
 
 Configure the actual service URL and a server-held project API key explicitly.
 TypeScript accepts `{ endpoint, apiKey }`; Python accepts `endpoint` and
@@ -44,6 +49,14 @@ authentication, requires editor access and `traces:write` (or `admin` scope),
 then passes its workspace/project context to ingestion. Local/demo and hosted
 configuration remain distinct; this guide does not enable or weaken either.
 
+Send observed trace and span times as ISO 8601 timestamps with `Z` or an
+explicit numeric offset, such as `2026-11-20T04:26:04.123456-05:00`.
+The SDK serializes the supplied text. The receiver preserves valid timestamps
+in the trace and span timing fields during redaction. PostgreSQL stores the
+corresponding instant at microsecond resolution. Text in inputs, outputs, and
+other content fields still goes through normal redaction.
+[PostgreSQL timestamp types](https://www.postgresql.org/docs/17/datatype-datetime.html)
+
 ## Delivery and buffering
 
 | SDK operation | Existing wire endpoint | Result |
@@ -53,13 +66,41 @@ configuration remain distinct; this guide does not enable or weaken either.
 | TypeScript `flush` | `POST /api/v1/traces/batch` | Buffered count after an OK response; throws on non-OK |
 | Python `submit_trace` | `POST /api/v1/traces` | HTTP status; HTTP/connection exceptions propagate |
 
-TypeScript `startTrace` buffers a normalized trace. An optional positive
-`flushIntervalMs` starts a timer; the default has no timer. Await `flush()` before
-`close()` when deliberately using that buffer. `close()` only stops the timer;
-it does not flush. The existing `flush()` removes buffered entries before the
-request, so a failed delivery is not a durable retry queue. Retain source evidence
-until delivery is confirmed. No retry, model call or evaluation is started by
-this guide.
+TypeScript `startTrace` buffers a normalized trace. Use the trace returned by
+`startSpan(trace, span)` for the next call on the same client. The buffer
+then contains the updated span tree. An optional positive `flushIntervalMs`
+starts a timer. Await `flush()` before closing the client. `close()` stops
+the timer, and `flush()` removes entries as it prepares the request.
+An unsuccessful HTTP response causes `flush()` to throw. Retain source
+evidence until delivery is confirmed.
+
+### Caller identity and content identity
+
+If the caller supplies `traceId: "run-1"`, local normalization gives the
+trace an internal `id` and records `run-1` as its `externalTraceId`.
+When flushing, the SDK projects the external identity back into `traceId`
+and does the same for each `spanId`. A child span whose `parentSpanId` is
+`"step-1"` still refers to the caller's `step-1` after ingestion.
+The wire representation carries the observed timestamps and omits the SDK's
+local ingestion time. Two deliveries with the same observed fields therefore
+produce the same receiver content hash even if the local normalization
+occurred at different times. The receiver stores one trace per workspace,
+source, external ID and content hash. Changed evidence receives a new
+stored trace ID. Separate workspaces can use the same external ID.
+Ingestion receipts report the stored trace and span IDs, including
+legacy IDs when the submitted content matches an earlier record.
+
+The SDK unit suite checks the buffered request directly with
+`pnpm --filter @open-evals/sdk test`. To also exercise
+the trace and batch handlers locally, run this from a full source checkout
+with Node 24. The test substitutes the HTTP transport, authentication and
+persistence at the boundaries.
+
+```sh
+node --experimental-vm-modules --test packages/sdk/tests/trace-wire.node.mjs
+```
+
+[Source verification receipt](results/2026/11-20/buffered-trace-wire-acceptance-v1.json)
 
 ## Data policy and transport retirement
 

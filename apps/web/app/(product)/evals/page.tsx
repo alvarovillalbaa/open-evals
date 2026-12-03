@@ -1,6 +1,7 @@
 import { ArrowRight, Database, Layers3, ListChecks } from "lucide-react";
 import { LinkButton, PageHeader, StateGate } from "../components";
 import { loadEvals } from "@/lib/loaders";
+import { getReleaseAlertBinding } from "@/lib/release-alerts";
 
 const versionFields = [
   { key: "id", label: "Version ID" },
@@ -42,6 +43,7 @@ function Versions({ name, versions }: { name: string; versions: Array<Record<str
 
 export default async function EvalsPage() {
   const state = await loadEvals();
+  const showReleaseAlerts = state.status === "ready" && Boolean(await getReleaseAlertBinding());
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader title="Evals" actions={<><LinkButton href="/evals/composition" primary>Compose evaluators</LinkButton><LinkButton href="/evals/plans">HTTP eval plans</LinkButton><LinkButton href="/evals/run">Score supplied outputs</LinkButton><LinkButton href="/evals/datasets">Custom datasets</LinkButton><LinkButton href="/runs">View runs</LinkButton><LinkButton href="/evals/custom">Custom Eval Sets</LinkButton><LinkButton href="/evals/sdk">Connect SDK <ArrowRight className="size-4" aria-hidden="true" /></LinkButton></>} />
@@ -49,8 +51,13 @@ export default async function EvalsPage() {
       <StateGate state={state} accessDeniedTitle="Evals access unavailable" accessDeniedBody="Your current role, key or scope does not allow these evaluation resources.">
         {({ data }) => (
           <div className="grid min-w-0 gap-8">
-            <nav aria-label="Evaluation resources" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
+            <nav aria-label="Evaluation resources" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
               <a href="#datasets" className="hover:underline">Datasets</a><a href="#scenarios" className="hover:underline">Scenarios</a><a href="#eval-sets" className="hover:underline">Evaluators</a><a href="#benchmarks" className="hover:underline">External benchmarks</a><a href="#harbor" className="hover:underline">Harbor</a>
+              <LinkButton href="/evals/scenario-comparisons">Compare scenario campaigns</LinkButton>
+              <LinkButton href="/evals/release-review">Release review</LinkButton>
+              <LinkButton href="/evals/suite-reviews">Suite reviews</LinkButton>
+              <LinkButton href="/evals/system-studies">System studies</LinkButton>
+              {showReleaseAlerts && <LinkButton href="/evals/release-alerts">Release alerts</LinkButton>}
             </nav>
             <section id="datasets" aria-labelledby="dataset-heading" className="grid min-w-0 scroll-mt-6 gap-3">
               <div><h2 id="dataset-heading" className="flex items-center gap-2 text-lg font-semibold"><Database className="size-4" aria-hidden="true" />Dataset inputs</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">Imported datasets provide inputs, optional expected outputs and context. Create and inspect reusable custom inputs through Custom datasets. Inspect saved version identities before using them in an eval.</p></div>

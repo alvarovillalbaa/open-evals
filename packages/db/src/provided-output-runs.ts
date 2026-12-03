@@ -4,6 +4,7 @@ import { getCustomEvalSetVersion, type SavedCustomEvalVersion } from "./custom-e
 import { loadCustomAwareDatasetSnapshot } from "./custom-datasets";
 import type { DatasetSnapshot } from "./dataset-snapshots";
 import { isDatabaseUnavailable, queryRows, withTransaction } from "./service";
+import { enginePrivateSet } from "./engine-run-profile";
 
 export interface ProvidedOutputDraft {
   schemaVersion: "provided-output-run-draft-v1";
@@ -178,6 +179,7 @@ export async function listProvidedOutputSources(workspaceId: string) {
     queryRows<{ setId: string; name: string; versionId: string; version: number; fingerprint: string }>(
       `select s.id as "setId", v.contract ->> 'name' as name, v.id as "versionId", v.version, v.fingerprint
         from eval_set_versions v join eval_sets s on s.id = v.eval_set_id where s.workspace_id = $1
+        and not ${enginePrivateSet("s")}
         and v.contract ->> 'schemaVersion' = 'custom-eval-set-v1' order by v.created_at desc, v.id collate "C" desc limit 101`, [workspaceId]),
   ]);
   for (const row of datasets) { identifier(row.datasetId); identifier(row.versionId); text(row.name, 4096); text(row.kind, 256); text(row.fingerprint, 256);

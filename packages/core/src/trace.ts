@@ -1,6 +1,16 @@
 import type { CanonicalSpan, CanonicalTrace, JsonValue, SpanKind } from "./types";
 import { stableHash } from "./hash";
 
+// PostgreSQL accepts explicit offsets through 15:59. Preserve written fractional digits.
+const traceTimestamp = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:0\d|1[0-5]):[0-5]\d)$/;
+
+export function isTraceTimestamp(value: unknown): boolean {
+  if (typeof value !== "string" || !traceTimestamp.test(value) || value.startsWith("0000")) return false;
+  const day = value.slice(0, 10);
+  const date = new Date(day + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)

@@ -1,7 +1,4 @@
-import { constants } from "node:fs";
-import { link, open, unlink } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import { basename, dirname, join } from "node:path";
+import { ARTIFACT_LIMIT, PromptFileError, readBytes, writePrivateBytes } from "./private-files";
 import {
   stableStringify, validatePromptDraftInput,
   type InstructionDetailDTO, type PromptDraftInput, type PromptDraftPreview
@@ -12,21 +9,7 @@ import {
 } from "@open-evals/sdk";
 
 const INPUT_LIMIT = 2 * 1024 * 1024;
-const ARTIFACT_LIMIT = 32 * 1024 * 1024;
-const FILE_CODES = new Set([
-  "prompt_file_read_failed", "prompt_file_too_large", "prompt_file_json_invalid", "prompt_file_invalid",
-  "prompt_review_endpoint_mismatch", "prompt_file_write_failed", "prompt_file_exists"
-]);
-
-export class PromptFileError extends Error {
-  readonly code: string;
-  constructor(code: string) {
-    const safe = FILE_CODES.has(code) ? code : "prompt_file_invalid";
-    super(safe);
-    this.name = "PromptFileError";
-    this.code = safe;
-  }
-}
+export { PromptFileError, readBytes, writePrivateBytes } from "./private-files";
 
 export interface PromptReviewFile {
   readonly schemaVersion: "open-evals-prompt-review-v1";
@@ -87,26 +70,8 @@ export async function writePromptJsonFile(path: string, value: unknown): Promise
     const json = JSON.stringify(value, null, 2);
     if (json === undefined) invalid();
     bytes = Buffer.from(`${json}\n`, "utf8");
-    if (bytes.length > ARTIFACT_LIMIT) throw new PromptFileError("prompt_file_too_large");
   } catch (error) { if (error instanceof PromptFileError) throw error; throw new PromptFileError("prompt_file_invalid"); }
-  const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
-  let ownedTemporary = false;
-  try {
-    const handle = await open(temporary, "wx", 0o600);
-    ownedTemporary = true;
-    try { await handle.writeFile(bytes); await handle.sync(); }
-    finally { await handle.close(); }
-    try { await link(temporary, path); return "created"; }
-    catch (error) {
-      if (errorCode(error) !== "EEXIST") throw error;
-      const existing = await readBytes(path, ARTIFACT_LIMIT);
-      if (existing.equals(bytes)) return "unchanged";
-      throw new PromptFileError("prompt_file_exists");
-    }
-  } catch (error) {
-    if (error instanceof PromptFileError) throw error;
-    throw new PromptFileError("prompt_file_write_failed");
-  } finally { if (ownedTemporary) await unlink(temporary).catch(() => undefined); }
+  return writePrivateBytes(path, bytes);
 }
 
 export interface PromptValueChange<T = unknown> { readonly before: T; readonly after: T }
@@ -203,31 +168,6 @@ async function readJson(path: string, maximum: number): Promise<unknown> {
   catch { throw new PromptFileError("prompt_file_json_invalid"); }
 }
 
-async function readBytes(path: string, maximum: number): Promise<Buffer> {
-  try {
-    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    try {
-      const info = await handle.stat();
-      if (!info.isFile()) throw new PromptFileError("prompt_file_read_failed");
-      if (info.size > maximum) throw new PromptFileError("prompt_file_too_large");
-      const chunks: Buffer[] = [];
-      let size = 0;
-      while (true) {
-        const chunk = Buffer.alloc(Math.min(64 * 1024, maximum + 1 - size));
-        const { bytesRead } = await handle.read(chunk, 0, chunk.length, null);
-        if (bytesRead === 0) break;
-        size += bytesRead;
-        if (size > maximum) throw new PromptFileError("prompt_file_too_large");
-        chunks.push(chunk.subarray(0, bytesRead));
-      }
-      return Buffer.concat(chunks, size);
-    } finally { await handle.close(); }
-  } catch (error) {
-    if (error instanceof PromptFileError) throw error;
-    throw new PromptFileError("prompt_file_read_failed");
-  }
-}
-
 function identity(value: unknown): string {
   if (typeof value !== "string" || !value || value.length > 128 || value.trim() !== value
     || /[\u0000-\u001f\u007f]/.test(value) || ["__proto__", "prototype", "constructor"].includes(value)) invalid();
@@ -251,7 +191,6 @@ function record(value: unknown, keys: readonly string[]): Record<string, unknown
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) invalid();
   return value as Record<string, unknown>;
 }
-function errorCode(error: unknown): unknown { return error && typeof error === "object" && "code" in error ? error.code : undefined; }
 function invalid(): never { throw new PromptFileError("prompt_file_invalid"); }
 function validated<T>(operation: () => T): T {
   try { return operation(); }

@@ -1,0 +1,42 @@
+{
+  "Ada": {
+    "evidence": {
+      "input": "Ada",
+      "output": "Hello Ada",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "evidence_sha256": "e01886a0d436cc730beeb409cf133c2d2ddfd27abedf1a9ed8cea5a67da362fc",
+    "id": "case-ada",
+    "schema": "open-evals-calibration-review-view-v1"
+  },
+  "Bea": {
+    "evidence": {
+      "input": "Bea",
+      "output": "Hello Bea",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "evidence_sha256": "00af0fa016bc75b3db99604d71da6410b0f60f52448b8333c7a1b02ba1a23537",
+    "id": "case-bea",
+    "schema": "open-evals-calibration-review-view-v1"
+  },
+  "Cleo": {
+    "evidence": {
+      "input": "Cleo",
+      "output": "Hello Cleo",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "evidence_sha256": "5ec5b7081c06113a04a44d813b3ed751c1280ed7223371c7677d4eed3e87afbb",
+    "id": "case-cleo",
+    "schema": "open-evals-calibration-review-view-v1"
+  },
+  "Dara": {
+    "evidence": {
+      "input": "Dara",
+      "output": "Hello Dara",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "evidence_sha256": "5d7dfcc34d99328d45303541461624611ebcce0ad29e751a6ae39add4306c850",
+    "id": "case-dara",
+    "schema": "open-evals-calibration-review-view-v1"
+  }
+}

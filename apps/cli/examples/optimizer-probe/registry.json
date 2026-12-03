@@ -1,0 +1,58 @@
+{
+  "schema": "open-evals-improvement-registry-v1",
+  "campaigns": [
+    {
+      "campaignId": "open-evals-optimizer-probe-control",
+      "driver": {
+        "module": "driver.mjs",
+        "sha256": "c72ff8026b72ae640447a8d9e187b6ddc8804dfb8adb72bb814fd812364ada01"
+      },
+      "plan": {
+        "version": 6,
+        "model": "synthetic-optimizer-probe",
+        "budgetMicrousd": 32,
+        "rounds": 2,
+        "minimumRounds": 1,
+        "reflection": false,
+        "selection": "strict",
+        "tokenCaps": { "candidate": 64, "reflection": 64 },
+        "prompts": {
+          "baseline": "Answer the support request.",
+          "ruleEdits": [" Include a category.", " Include urgency."]
+        },
+        "datasets": {
+          "train": [{ "id": "first-train", "input": "request: reset access", "expected": { "value": 1 }, "critical": false }],
+          "validation": [{ "id": "first-validation", "input": "request: escalate an incident", "expected": { "value": 1 }, "critical": false }],
+          "holdout": [{ "id": "first-holdout", "input": "request: report an outage", "expected": { "value": 1 }, "critical": false }]
+        }
+      }
+    },
+    {
+      "campaignId": "open-evals-optimizer-probe-beam",
+      "driver": {
+        "module": "driver.mjs",
+        "sha256": "c72ff8026b72ae640447a8d9e187b6ddc8804dfb8adb72bb814fd812364ada01"
+      },
+      "plan": {
+        "version": 9,
+        "model": "synthetic-optimizer-probe",
+        "budgetMicrousd": 32,
+        "rounds": 2,
+        "minimumRounds": 1,
+        "reflection": false,
+        "selection": "strict",
+        "tokenCaps": { "candidate": 64, "reflection": 64 },
+        "search": { "algorithm": "beam", "width": 2 },
+        "prompts": {
+          "baseline": "Answer the support request.",
+          "ruleEdits": [" Include a category.", " Include urgency."]
+        },
+        "datasets": {
+          "train": [{ "id": "first-train", "input": "request: reset access", "expected": { "value": 1 }, "critical": false }],
+          "validation": [{ "id": "first-validation", "input": "request: escalate an incident", "expected": { "value": 1 }, "critical": false }],
+          "holdout": [{ "id": "first-holdout", "input": "request: report an outage", "expected": { "value": 1 }, "critical": false }]
+        }
+      }
+    }
+  ]
+}

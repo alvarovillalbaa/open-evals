@@ -14,7 +14,7 @@ dependencies = [
 gepa = ["gepa>=0.0.20"]
 dspy = ["dspy>=3.0.0"]
 search = ["optuna>=4.0.0"]
-smac = ["smac>=2.3.0"]
+smac = ["smac==2.4.1"]
 test = []
 
 [tool.uv]

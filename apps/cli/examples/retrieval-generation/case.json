@@ -1,0 +1,24 @@
+{
+  "question": "When must I submit the monthly travel claim and what should I attach?",
+  "answer": "Submit claims by the third working day. Attach a receipt and a copy of the booking confirmation.",
+  "documents": [
+    {
+      "id": "travel-policy",
+      "text": "Submit monthly travel claims by the third working day. Attach the receipt for each expense."
+    },
+    {
+      "id": "booking-policy",
+      "text": "Retain booking confirmations for cancellations until a refund is settled."
+    }
+  ],
+  "citations": [
+    { "claim": "Submit claims by the third working day.", "documentId": "travel-policy" },
+    { "claim": "Attach a receipt", "documentId": "travel-policy" },
+    { "claim": "a copy of the booking confirmation.", "documentId": "booking-policy" }
+  ],
+  "referenceFacts": [
+    "Submit the claim by the third working day.",
+    "Attach the receipt for each expense.",
+    "Include the associated project code."
+  ]
+}

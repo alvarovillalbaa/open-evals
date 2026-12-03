@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "workspace-engine-run-request-v1",
+  "runId": "ee794360-3253-499c-859c-fe4c24ec9e66",
+  "datasetVersionId": "dataset_golden_v1",
+  "evalSet": "first-local-evaluation",
+  "threshold": 90,
+  "evaluators": [
+    { "name": "reference-match", "metric_id": "rouge_l", "threshold": 90 }
+  ],
+  "outputs": [
+    {
+      "rowId": "row_golden_001",
+      "output": "Provide a pre-populated self-service link and do not claim completion."
+    }
+  ]
+}

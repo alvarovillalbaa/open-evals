@@ -1,0 +1,88 @@
+{
+  "scope": "archived_evidence",
+  "evidence": "synthetic",
+  "archive": {
+    "sha256": "a04bce9615b957234e5284c1e6a935036bf341075b9bcb8b98c1f20cee71cbd4",
+    "bytes": 707386,
+    "sourceFilesVerified": 237
+  },
+  "replay": {
+    "freshSourceExtraction": true,
+    "networkAccess": false,
+    "fileWrites": false,
+    "python": "3.12.14",
+    "node": "v26.8.2"
+  },
+  "testsPassed": {
+    "gymJudgmentAndEpisodes": 21,
+    "campaignExperimentRelease": 6
+  },
+  "proofs": [
+    {
+      "file": "replay.json",
+      "sha256": "e446509e9b346d8d4dd28079c4b639a06a31bec37f57c9ea4b13fddb43430251",
+      "receipt": {
+        "artifact_fingerprint": "1b45bc62b22393604b45058dabec22632ccf7bd13be1c84e3ad4d618a59433b1",
+        "binding_fingerprint": "66f533547d306ae6c8d6bb6cc44a0bc421f3ee318acdb6509875f6b6748ee4ee",
+        "case_fingerprint": "9665d8d7785b7211dffa0489d97830fd3a498152775e9e4de77440797dd800bc",
+        "checks": [
+          {
+            "id": "move-quality",
+            "status": "passed"
+          }
+        ],
+        "decision": "pass",
+        "episode_fingerprint": "bcd266f5b6d2504fa26000629a94c98b19d16bed021be68ae46d00ee8e75f1f2",
+        "fingerprint": "51233443bfce76c3b6ef56dea8be274f954bf534c2eb0bf68995b9a3abb4f281",
+        "schema": "open-evals-gym-judgment-verification-v1",
+        "scope": "archived_evidence",
+        "verified": true,
+        "view_fingerprint": "d3c71e0806a7427ac2458f3e35f4a129306534aad5d0e7133fe6fb6968966ccc"
+      }
+    },
+    {
+      "file": "fail.json",
+      "sha256": "ce79d77be25672e853d60fe5f2d18ca4558c509c76fd7762bec751a646718a1d",
+      "receipt": {
+        "artifact_fingerprint": "fefa8ea50182ef38168502e691c901696d86caa85c26569799d2f4809020f684",
+        "binding_fingerprint": "8f43f25294f4f9937db91cfc68a7827598125912b9c8e40bde37e40d2c872220",
+        "case_fingerprint": "9665d8d7785b7211dffa0489d97830fd3a498152775e9e4de77440797dd800bc",
+        "checks": [
+          {
+            "id": "move-quality",
+            "status": "failed"
+          }
+        ],
+        "decision": "fail",
+        "episode_fingerprint": "bcd266f5b6d2504fa26000629a94c98b19d16bed021be68ae46d00ee8e75f1f2",
+        "fingerprint": "da325fc0636a6e4872d598a870b3dcfd19d2947f95dda123bea4abe17101c667",
+        "schema": "open-evals-gym-judgment-verification-v1",
+        "scope": "archived_evidence",
+        "verified": true,
+        "view_fingerprint": "d3c71e0806a7427ac2458f3e35f4a129306534aad5d0e7133fe6fb6968966ccc"
+      }
+    },
+    {
+      "file": "unavailable.json",
+      "sha256": "06b186500dc294a12d58154a7dff2282e18cb87552f83a65ca7caca609643b5b",
+      "receipt": {
+        "artifact_fingerprint": "69018ab6e1857bd738b19421702700b03fb339b1a7610e3cdb14b87a1bcd0024",
+        "binding_fingerprint": "63bda3899840459464164a82853f7486e31be11993e1306c93c598fac3fecec1",
+        "case_fingerprint": "9665d8d7785b7211dffa0489d97830fd3a498152775e9e4de77440797dd800bc",
+        "checks": [
+          {
+            "id": "move-quality",
+            "status": "unavailable"
+          }
+        ],
+        "decision": "incomplete",
+        "episode_fingerprint": "bcd266f5b6d2504fa26000629a94c98b19d16bed021be68ae46d00ee8e75f1f2",
+        "fingerprint": "abeea0577080e55d3feb5328ff7f75ff642d01ea4ff68dfef62610a201a11037",
+        "schema": "open-evals-gym-judgment-verification-v1",
+        "scope": "archived_evidence",
+        "verified": true,
+        "view_fingerprint": "d3c71e0806a7427ac2458f3e35f4a129306534aad5d0e7133fe6fb6968966ccc"
+      }
+    }
+  ]
+}

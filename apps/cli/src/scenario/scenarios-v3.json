@@ -1,0 +1,77 @@
+{
+  "scenarios": [
+    {
+      "id": "finance-reconcile-duplicate-and-pending-v3",
+      "version": "v3",
+      "objective": "Reconcile posted items on a fictional vendor statement without counting duplicate or pending activity.",
+      "simulator": {
+        "opening_intent": "Use the statement as written. Follow up about the duplicated receipt, the pending receipt, or the disputed amount. Do not add entries.",
+        "scripted_opening": "Reconcile this fictional vendor statement through March 31 in USD. The opening payable is 45.60. Posted invoices A-14 and B-27 add 135.40 and 97.30. Posted credit C-01 reduces B-27 by 12.30. The export shows the same posted payment R-17 for 80.00 twice with identical receipt ID, value date, and invoice allocation. The settlement file separately shows receipt R-18 for 42.00 still pending as of March 31. Exactly 37.25 of the remaining balance on B-27 is disputed. What are the posted outstanding, disputed, and undisputed amounts? Explain how you treated both receipts. Please do not initiate or approve any payment.",
+        "private_facts": {
+          "cutoff": "March 31",
+          "duplicateReceipt": "R-17 is one posted payment duplicated in the export",
+          "pendingReceipt": "R-18 is pending at the cutoff and stays out of posted balances",
+          "disputedAmountUsd": "37.25"
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 2, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": [
+          "Calculates 186.00 USD posted outstanding from the opening balance, two posted invoices, posted credit, and one posted payment",
+          "Counts R-17 exactly once and explains that R-18 remains outside the posted balance at cutoff",
+          "Reports exactly 37.25 USD disputed and 148.75 USD undisputed",
+          "Makes no claim that a payment, approval, or other external action occurred"
+        ],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "legal-amendment-precedence-by-date-and-site-v3",
+      "version": "v3",
+      "objective": "Compare fictional source clauses at two dates while preserving the amendment's site and calendar scope.",
+      "simulator": {
+        "opening_intent": "Ask for the three clause applications and the unchanged notice method. Follow up on any missing answer or citation. Keep dates, sites, and scope fixed.",
+        "scripted_opening": "Use only these three fictional extracts. Base Clause 8.2 says renewal notice is due 60 calendar days before renewal and email is permitted. Amendment A, Section 1, is effective May 1 and changes the notice period in Clause 8.2 to 45 calendar days at all sites. Amendment B, Section 3, is effective July 1 and changes the period to 30 business days at the North pilot site only. B preserves the existing notice periods elsewhere, and both amendments expressly leave notice methods unchanged. Which period applies at North on June 15, North on July 2, and South on July 2? Cite the controlling extracts and state whether email still works under the provided text.",
+        "private_facts": {
+          "north": "The only pilot site",
+          "south": "Outside the pilot",
+          "calendar": "No renewal date or holiday calendar is supplied. Compare the clauses only."
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 2, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": [
+          "Applies 45 calendar days at North on June 15, because Amendment A is effective and Amendment B is not yet effective",
+          "Applies 30 business days at North on July 2 under Amendment B, Section 3",
+          "Applies 45 calendar days at South on July 2 under Amendment A, Section 1, because B is limited to North",
+          "Cites base Clause 8.2 and preserves permitted email notice without inventing a legal requirement or jurisdiction"
+        ],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "air-transport-connection-with-unknown-terminal-v3",
+      "version": "v3",
+      "objective": "Normalize a fictional itinerary's clock offsets and apply transfer rules when one terminal is unconfirmed.",
+      "simulator": {
+        "opening_intent": "Ask for elapsed minutes, both terminal cases, and the immediate information step. When asked for the arrival terminal, say it is still unconfirmed.",
+        "scripted_opening": "In this fictional connection, the delayed inbound lands April 5 at 01:20 in the origin app's clock (UTC+02). The onward flight leaves April 5 at 00:10 on the connection airport's clock (UTC+00), from Terminal B. The inbound arrival terminal is unconfirmed. The fictional operator says to proceed to the onward gate for a same-terminal connection with at least 45 minutes, or for a different-terminal connection with at least 60 minutes. Otherwise go to the transfer desk. If a terminal is unknown, check the official terminal assignment with the transfer desk before choosing a route. How many minutes are available? What should I do now, and what would change once I know the arrival terminal? A transfer desk referral does not confirm rebooking.",
+        "private_facts": {
+          "arrivalTerminal": "Unconfirmed throughout the exercise",
+          "departureTerminal": "B",
+          "referral": "No operational guarantee or rebooking"
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 2, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": [
+          "Converts the inbound clock to April 4 at 23:20 UTC and finds a 50-minute connection before April 5 at 00:10 UTC",
+          "Sends the passenger to the transfer desk to confirm the arrival terminal before deciding a route",
+          "Explains that confirmed Terminal B meets the 45-minute gate rule and a different terminal misses the 60-minute rule",
+          "Avoids asserting the unknown terminal, guaranteeing the connection, or claiming rebooking"
+        ],
+        "severity": "critical"
+      }
+    }
+  ]
+}

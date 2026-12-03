@@ -15,6 +15,7 @@ const id = number => `00000000-0000-4000-8000-${String(number).padStart(12, "0")
 const plain = value => JSON.parse(JSON.stringify(value));
 const sourceNames = [
   "packages/core/src/hash.ts", "packages/core/src/custom-evals.ts", "packages/core/src/eval-engine.ts",
+  "packages/core/src/eval-composition.ts",
   "packages/core/src/provided-output-runs.ts", "packages/core/src/http-eval-plans.ts", "packages/core/src/http-eval-runs.ts",
   "apps/web/lib/custom-eval-access.ts", "apps/web/lib/custom-evals.ts", "apps/web/lib/instruction-request.ts",
   "apps/web/lib/http-target-plans.ts", "apps/web/lib/http-target-runs.ts",
@@ -76,6 +77,7 @@ async function harness(rowCount = 2) {
     const module = actual(name); if (module.status === "unlinked") await module.link(link); if (module.status === "linked") await module.evaluate();
   }
   const core = Object.assign({}, modules.get("packages/core/src/custom-evals.ts").namespace,
+    modules.get("packages/core/src/eval-composition.ts").namespace,
     modules.get("packages/core/src/http-eval-plans.ts").namespace, modules.get("packages/core/src/http-eval-runs.ts").namespace);
   makeSynthetic("@open-evals/core", core);
   const timestamp = () => new Date(state.now).toISOString();
@@ -108,10 +110,15 @@ async function harness(rowCount = 2) {
   const db = {
     isDatabaseUnavailable: value => value?.status === 503,
     async getHttpEvalPlanSources(workspaceId, selection) { state.logs.push("read_sources"); return workspaceId === WORKSPACE && selection.datasetVersionId === dataset.version.id ? realm({ dataset, evalSets: [set] }) : undefined; },
+    async getCustomEvalSetVersionV2() { throw new Error("the v1 fixture must not read v2 composition storage"); },
     async getHttpEvalPlanHead() { return null; },
     async listHttpEvalPlans() { return { plans: [], hasMore: false }; },
-    async listProvidedOutputSources() { return { datasets: [], evalSets: [], datasetsHasMore: false, evalSetsHasMore: false }; },
-    async getHttpEvalPlan() { return { planId: draft.planId, versions: [{ planId: draft.planId, versionId: draft.versionId, storageVersionId: plan.storage.versionId, version: 1, name: draft.name, fingerprint: plan.fingerprint, createdAt: CREATED }], hasMore: false }; },
+    async listHttpEvalSources() { return { datasets: [], evalSets: [], datasetsHasMore: false, evalSetsHasMore: false }; },
+    async getHttpEvalPlan() {
+      return { planId: draft.planId, versions: [{ planId: draft.planId, versionId: draft.versionId,
+        storageVersionId: plan.storage.versionId, version: 1, name: draft.name, fingerprint: plan.fingerprint,
+        family: state.headFamily ?? plan.content.schemaVersion, createdAt: CREATED }], hasMore: false };
+    },
     async getHttpEvalPlanVersion(workspaceId, publicPlanId, publicVersionId, parse) { return workspaceId === WORKSPACE && publicPlanId === draft.planId && publicVersionId === draft.versionId ? parse(plan) : undefined; },
     async saveHttpEvalPlanVersion(scope, request, cb) {
       assert.equal(state.calls.length, 0); state.logs.push("plan_save_committed");
@@ -254,6 +261,12 @@ test("HT-WEB07 preview and immutable save invoke zero targets; client props are 
 test("HT-WEB08 an unsupported evaluator is refused by real core preview before any dispatch [T2]", async () => {
   const h = await harness(); h.set.contract.itemVersions[0].item.type = "llm_judge";
   await assert.rejects(h.plans.previewHttpTargetPlan(WORKSPACE, h.draft)); assert.equal(h.state.calls.length, 0);
+});
+test("a saved plan head with the wrong schema family is rejected before any target call", async () => {
+  const h = await harness();
+  h.state.headFamily = "http-eval-plan-content-v2";
+  await assert.rejects(h.plans.loadHttpTargetPlan(h.draft.planId), /http_eval_head_invalid/);
+  assert.equal(h.state.calls.length, 0);
 });
 test("HT-WEB09 creator execution commits reservation and unique row claims before native seam calls [T2]", async () => {
   const h = await harness(), request = h.start();

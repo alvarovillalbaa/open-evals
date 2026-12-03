@@ -400,6 +400,40 @@ function parseContent(value: unknown): CustomDatasetVersionContent {
   return content;
 }
 
+export const CUSTOM_DATASET_TRANSFER_SCHEMA = "custom-dataset-transfer-v1";
+export const CUSTOM_DATASET_TRANSFER_SAVE_SCHEMA = "custom-dataset-transfer-save-v1";
+
+export function prepareCustomDatasetTransferDraft(workspaceId: string, value: unknown): CustomDatasetDraft {
+  const request = object(copyJson(value), ["schemaVersion", "source", "sourceFingerprint", "destination"]);
+  if (request.schemaVersion !== CUSTOM_DATASET_TRANSFER_SCHEMA) return invalid();
+  const destination = object(request.destination, ["workspaceId", "datasetId", "versionId", "version", "expectedVersionId", "name"]);
+  const { workspaceId: destinationWorkspace, ...identity } = destination;
+  if (destinationWorkspace !== workspaceId) return conflict("custom_dataset_transfer_workspace_mismatch");
+  const source = parseContent(request.source);
+  if (source.fingerprint !== digest(request.sourceFingerprint)) return conflict("custom_dataset_transfer_source_mismatch");
+  const rows = source.rows.map(row => {
+    const { rowKey, input, reviewStatus, metadata } = row;
+    const draftRow: Record<string, JsonValue> = { rowKey, input, reviewStatus, metadata };
+    for (const field of ["expectedOutput", "context", "history", "traceFixture"] as const) {
+      if (row[field].present) draftRow[field] = row[field].value;
+    }
+    return draftRow;
+  });
+  return prepareCustomDatasetDraft({
+    schemaVersion: "custom-dataset-draft-v1", ...identity, format: "json", defaultReviewStatus: null,
+    sourceText: stableStringify(rows)
+  });
+}
+
+export function prepareCustomDatasetTransferSaveRequest(workspaceId: string, value: unknown): CustomDatasetSaveRequest {
+  const request = object(copyJson(value), ["schemaVersion", "transfer", "expectedPreviewFingerprint"]);
+  if (request.schemaVersion !== CUSTOM_DATASET_TRANSFER_SAVE_SCHEMA) return invalid();
+  return prepareCustomDatasetSaveRequest({
+    schemaVersion: "custom-dataset-save-v1", draft: prepareCustomDatasetTransferDraft(workspaceId, request.transfer),
+    expectedPreviewFingerprint: request.expectedPreviewFingerprint
+  });
+}
+
 function parseHead(value: unknown, workspaceId: string, publicDatasetId: string): CustomDatasetHead | null {
   if (value === null) return null;
   const source = object(value, ["datasetId", "publicDatasetId", "name", "kind", "versionId", "publicVersionId", "version", "contentFingerprint"]);

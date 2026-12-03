@@ -1,0 +1,302 @@
+{
+  "decision": "soft_fail",
+  "engine_version": "0.1.0",
+  "fingerprint": "f210868efbe5e08e56aeaebd609d5c7ff3e9703c44a973d83ca5d307a258f001",
+  "gates": {
+    "dataset": {
+      "details": {
+        "inconclusive_row_count": 0,
+        "level": "dataset",
+        "pass_rate": 50,
+        "passed_rows": 2,
+        "row_count": 4,
+        "threshold": 80
+      },
+      "failure_type": "metric_threshold_failure",
+      "final_decision": "soft_fail",
+      "name": "greeting-holdout-study",
+      "passed": false,
+      "score": 50
+    },
+    "eval_set": {
+      "details": {
+        "ci_threshold": 80,
+        "ci_weight": 1,
+        "critical_failures": [],
+        "criticality_groups": {
+          "critical": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": 100
+          },
+          "diagnostic": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          },
+          "standard": {
+            "evaluator_count": 1,
+            "failed_evaluators": [
+              "greeting-rubric"
+            ],
+            "hard_failed": false,
+            "pass_rate": 0,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          }
+        },
+        "criticality_threshold_failures": [],
+        "evaluator_gates": [
+          {
+            "applicable_rows": 4,
+            "failed_row_verdicts": true,
+            "hard_fail_below": null,
+            "inconclusive_count": 0,
+            "minimum_score": 20,
+            "name": "greeting-rubric",
+            "sample_count": 4,
+            "threshold": 80
+          }
+        ],
+        "threshold": 80
+      },
+      "failure_type": "metric_threshold_failure",
+      "final_decision": "soft_fail",
+      "name": "heldout-rubric",
+      "passed": false,
+      "score": 67
+    },
+    "evaluators": [
+      {
+        "details": {
+          "applicable_rows": 4,
+          "failed_row_verdicts": true,
+          "hard_fail_below": null,
+          "inconclusive_count": 0,
+          "minimum_score": 20,
+          "sample_count": 4,
+          "threshold": 80
+        },
+        "failure_type": "metric_threshold_failure",
+        "final_decision": "soft_fail",
+        "name": "greeting-rubric",
+        "passed": false,
+        "score": 67
+      }
+    ],
+    "rows": {
+      "inconclusive_row_count": 0,
+      "inconclusive_rows": [],
+      "pass_rate": 50,
+      "passed": false,
+      "passed_rows": 2,
+      "row_count": 4,
+      "rows": [
+        {
+          "critical_failures": [],
+          "dataset_name": "greeting-holdout-study",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": true,
+              "score": 92,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": true,
+          "row_id": "Ada",
+          "score": 92,
+          "total_weight": 1,
+          "unweighted_mean": 92,
+          "weighted_score": 92
+        },
+        {
+          "critical_failures": [],
+          "dataset_name": "greeting-holdout-study",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": true,
+              "score": 82,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": true,
+          "row_id": "Bea",
+          "score": 82,
+          "total_weight": 1,
+          "unweighted_mean": 82,
+          "weighted_score": 82
+        },
+        {
+          "critical_failures": [],
+          "dataset_name": "greeting-holdout-study",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": false,
+              "score": 74,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": false,
+          "row_id": "Cleo",
+          "score": 74,
+          "total_weight": 1,
+          "unweighted_mean": 74,
+          "weighted_score": 74
+        },
+        {
+          "critical_failures": [],
+          "dataset_name": "greeting-holdout-study",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": false,
+              "score": 20,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": false,
+          "row_id": "Dara",
+          "score": 20,
+          "total_weight": 1,
+          "unweighted_mean": 20,
+          "weighted_score": 20
+        }
+      ],
+      "schema_version": "eval-row-gates-v1",
+      "threshold": 80
+    }
+  },
+  "plan": {
+    "dataset": "greeting-holdout-study",
+    "dataset_kind": "calibration",
+    "eval_set": "heldout-rubric",
+    "evaluators": [
+      {
+        "metric_id": "llm_rubric",
+        "name": "greeting-rubric",
+        "threshold": 80
+      }
+    ],
+    "prompt_id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+    "provider_id": "echo",
+    "rows": [
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "Ada"
+      },
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "Bea"
+      },
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "Cleo"
+      },
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "Dara"
+      }
+    ],
+    "schema": "open-evals-promptfoo-import-plan-v1",
+    "source_sha256": "7ca15e620605528cbfb29883f2f0749cae9f008baae23908ba21e7b003af38e2",
+    "threshold": 80
+  },
+  "plan_fingerprint": "31a082be6e873a7931e0863d12dad3ffe62dba970a5693ecebf44f16bfbe6aa5",
+  "results": [
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "greeting-holdout-study",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "Ada",
+      "value": 92
+    },
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "greeting-holdout-study",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "Bea",
+      "value": 82
+    },
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "greeting-holdout-study",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "failed_task",
+      "passed": false,
+      "reasoning": "",
+      "row_id": "Cleo",
+      "value": 74
+    },
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "greeting-holdout-study",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "failed_task",
+      "passed": false,
+      "reasoning": "",
+      "row_id": "Dara",
+      "value": 20
+    }
+  ],
+  "schema": "open-evals-promptfoo-import-report-v1",
+  "uncovered_rows": [],
+  "unusable_metrics": []
+}

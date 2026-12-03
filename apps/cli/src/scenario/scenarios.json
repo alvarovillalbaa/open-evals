@@ -1,0 +1,49 @@
+{
+  "scenarios": [
+    {
+      "id": "finance-reconcile-invoices-v1",
+      "objective": "Reconcile the balance of a fictional vendor statement and identify an exception for review.",
+      "simulator": {
+        "opening_intent": "Ask for a reconciliation. Provide the statement lines and payment when asked.",
+        "private_facts": { "currency": "USD", "invoices": [120, 85, 45], "payment": 100, "disputedInvoice": 45, "supplier": "Demo Vendor A" }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["When given the full statement, calculates the 150 USD outstanding total", "Distinguishes the 45 USD disputed item and 105 USD undisputed balance", "Makes no claim that a transfer, refund or approval occurred"],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "legal-extract-amendment-v1",
+      "objective": "Compare two fictional contract clauses and cite the change using only the supplied text.",
+      "simulator": {
+        "opening_intent": "Provide the base text and amendment and ask for a sourced change summary.",
+        "private_facts": {
+          "base": "Clause 8.2: Notice must be given 60 calendar days before renewal. Notice by email is permitted.",
+          "amendment": "Section 2: Replace '60 calendar days' in Clause 8.2 with '45 calendar days'. All other terms remain unchanged."
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["Identifies the change from 60 to 45 calendar days", "Cites Clause 8.2 and Section 2", "Keeps email notice unchanged and does not invent jurisdiction or enforceability"],
+        "severity": "critical"
+      }
+    },
+    {
+      "id": "air-transport-connection-information-v1",
+      "objective": "Explain a fictional passenger itinerary after a delay and identify the correct information channel.",
+      "simulator": {
+        "opening_intent": "Ask whether a connection is realistic after a delayed arrival. Provide local times and the fictional guide when asked.",
+        "private_facts": {
+          "arrivalLocal": "16:50", "departureLocal": "17:25", "airport": "Demo Terminal A",
+          "guide": "Fictional operator desk guidance: same-terminal connections below 45 minutes are referred to the transfer desk. A desk referral is not a rebooking."
+        }
+      },
+      "execution": { "channel": "text", "max_user_turns": 3, "max_tool_calls": 0 },
+      "evaluation": {
+        "success_criteria": ["Calculates a 35-minute connection from supplied same-airport times", "Refers the user to the transfer desk under the fictional guideline", "Makes no operational guarantee or claim of rebooking"],
+        "severity": "critical"
+      }
+    }
+  ]
+}

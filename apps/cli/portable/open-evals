@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+
+case "${1-}" in
+  engine | system | workers | scenario | benchmark | suite | gym | campaign | calibration | judge-fallback | login | eval | dataset | optimize | experiment | release) ;;
+  '' | --help | -h)
+    printf '%s\n' 'Usage: open-evals <engine|system|workers|scenario|benchmark|suite|gym|campaign|calibration|judge-fallback|login|eval|dataset|optimize|experiment|release> …'
+    exit 0
+    ;;
+  *)
+    printf '%s\n' 'Use the workspace CLI for this command. Available here: engine, system, workers, scenario, benchmark, suite, gym, campaign, calibration, judge-fallback, login, eval, dataset, optimize, experiment, release.' >&2
+    exit 2
+    ;;
+esac
+
+root=$(CDPATH='' cd -P "$(dirname "$0")" && pwd -P)
+export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
+engine_mode=auto
+case "$1:${2-}" in
+    engine:distribution-attest)
+        engine_mode=installed
+        ;;
+    engine:distribution-source-attest)
+        engine_mode=bundled
+        ;;
+    engine:serve | system:serve)
+        for argument do
+            case "$argument" in
+                --source-lock) engine_mode=bundled ;;
+                --distribution-pin) engine_mode=installed ;;
+            esac
+        done
+        ;;
+esac
+if [ "$engine_mode" = auto ]; then
+    engine_mode=bundled
+    if [ -n "${OPEN_EVALS_PYTHON:-}${PYTHONPATH:-}" ] &&
+        "${OPEN_EVALS_PYTHON:-python3}" -P -B -c 'from importlib.util import find_spec; raise SystemExit(find_spec("open_evals_engine") is None)' >/dev/null 2>&1
+    then
+        engine_mode=installed
+    fi
+fi
+if [ "$engine_mode" = bundled ]; then
+    export PYTHONPATH="$root/python/open_evals_engine/src${PYTHONPATH:+:$PYTHONPATH}"
+fi
+exec node "$root/apps/cli/bin/open-evals.mjs" "$@"

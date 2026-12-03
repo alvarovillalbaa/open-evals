@@ -61,9 +61,13 @@ test("XM-BR02 narrow mixed membership retains both families and exact history af
   const saved = await capture<{ record: CustomEvalSetVersionRecordV3 }>(page, "/api/v3/eval-sets", () => editor.getByRole("button", { name: "Save immutable set version", exact: true }).click());
   expect(saved.status).toBe(201); const first = saved.value.record;
   await editor.getByRole("link", { name: "Open exact saved set version", exact: true }).click(); await expect(page.getByLabel("Saved set item versions", { exact: true }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Exact saved Eval Set version", exact: true })).toBeVisible();
   const response = await page.context().request.get(`/api/v3/eval-sets/${first.draft.setId}/versions/${first.draft.versionId}`); expect(response.status()).toBe(200); expect((await response.json()).record).toEqual(first);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true); await page.screenshot({ path: info.outputPath("mobile-mixed.png") }); await page.reload();
-  await expect(page.getByText("Mobile mixed acceptance · version 1", { exact: true })).toBeVisible(); await untouchedTransport(owned, journal);
+  await expect(page.getByText("Mobile mixed acceptance · version 1", { exact: true })).toBeVisible();
+  await page.goto(`/evals/matching/sets/${randomUUID()}`);
+  await expect(page.getByRole("heading", { name: "Saved Eval Set not found", exact: true })).toBeVisible();
+  await untouchedTransport(owned, journal);
 });
 
 test("XM-BR03 actual viewer project-key and foreign-workspace policy protects matching routes", async ({ page, browser, owned }, info) => {

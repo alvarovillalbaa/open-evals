@@ -1,0 +1,41 @@
+{
+  "schema": "open-evals-engine-plan-v1",
+  "dataset": "synthetic-appointments",
+  "dataset_kind": "synthetic_seed",
+  "eval_set": "appointment-date-and-time",
+  "threshold": 100,
+  "evaluators": [
+    {
+      "name": "local-calendar-day",
+      "metric_id": "temporal_within",
+      "threshold": 100,
+      "params": {
+        "path": "appointment.local_date",
+        "minimum": "2028-03-01",
+        "maximum": "2028-03-01"
+      }
+    },
+    {
+      "name": "appointment-window",
+      "metric_id": "temporal_within",
+      "threshold": 100,
+      "params": {
+        "path": "appointment.starts_at",
+        "minimum": "2028-02-29T23:15:00Z",
+        "maximum": "2028-02-29T23:45:00Z"
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_id": "appointment-01",
+      "input": "Record the appointment on March 1 at 00:15 local time.",
+      "output": {
+        "appointment": {
+          "local_date": "2028-03-01",
+          "starts_at": "2028-03-01T00:15:00+01:00"
+        }
+      }
+    }
+  ]
+}

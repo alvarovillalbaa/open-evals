@@ -1,0 +1,82 @@
+{
+  "Ada": {
+    "evidence": {
+      "input": "Ada",
+      "output": "Hello Ada",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "group": "group-fit-ada",
+    "id": "case-ada",
+    "instrument": {
+      "model": "local-heldout-judge",
+      "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+      "provider": "fixture"
+    },
+    "observation": {
+      "request_id": "promptfoo-c07cdf96fea8320fe1cfcfeee58abd0010e0757e06d448ef274f627939475c94",
+      "score": 0.92
+    },
+    "schema": "open-evals-promptfoo-calibration-case-v1",
+    "source_sha256": "e771c2b1bfe0339ab13dbde16405de90ea8d85e8707bcfd67588d2031ae4b08f"
+  },
+  "Bea": {
+    "evidence": {
+      "input": "Bea",
+      "output": "Hello Bea",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "group": "group-fit-bea",
+    "id": "case-bea",
+    "instrument": {
+      "model": "local-heldout-judge",
+      "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+      "provider": "fixture"
+    },
+    "observation": {
+      "request_id": "promptfoo-f9e54a4574e9318c76c501337384fd3f8c1e5b1438b12c5654f8275c58917e6f",
+      "score": 0.82
+    },
+    "schema": "open-evals-promptfoo-calibration-case-v1",
+    "source_sha256": "c02ee4790353fab12b2e277da96cd920dcdda2a0afa70d67f960522071dd754e"
+  },
+  "Cleo": {
+    "evidence": {
+      "input": "Cleo",
+      "output": "Hello Cleo",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "group": "group-fit-cleo",
+    "id": "case-cleo",
+    "instrument": {
+      "model": "local-heldout-judge",
+      "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+      "provider": "fixture"
+    },
+    "observation": {
+      "request_id": "promptfoo-a4fac208e0323eef2a0e272b09585fc37f7174810b05488d38c38e039e6d3f27",
+      "score": 0.74
+    },
+    "schema": "open-evals-promptfoo-calibration-case-v1",
+    "source_sha256": "e7a107208ec8ae1511e4d3ad279a4cad6b9ce2a95612b477434795fc1b9fc424"
+  },
+  "Dara": {
+    "evidence": {
+      "input": "Dara",
+      "output": "Hello Dara",
+      "rubric": "Decide whether the greeting meets the authorized reference criteria."
+    },
+    "group": "group-fit-dara",
+    "id": "case-dara",
+    "instrument": {
+      "model": "local-heldout-judge",
+      "prompt_sha256": "08f8bcb6c3f2e6c4f85ae3cfc43e32244aa58fcc9d13bddb5fc21e75787e11e3",
+      "provider": "fixture"
+    },
+    "observation": {
+      "request_id": "promptfoo-825aa6b0202c074c07739836965a263df2da2e993e48bc53c2fe58c78dca4d4b",
+      "score": 0.2
+    },
+    "schema": "open-evals-promptfoo-calibration-case-v1",
+    "source_sha256": "6eea9214a49aa97adde41df6094c6044870c2947700b5eb2cf663098cb86574b"
+  }
+}

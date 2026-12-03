@@ -1,0 +1,216 @@
+{
+  "decision": "pass",
+  "engine_version": "0.1.0",
+  "fingerprint": "55d86983b96cbe396d79d52fd610f8e8dd534391f79e8d5ebdb73efd6c985021",
+  "gates": {
+    "dataset": {
+      "details": {
+        "inconclusive_row_count": 0,
+        "level": "dataset",
+        "pass_rate": 100,
+        "passed_rows": 2,
+        "row_count": 2,
+        "threshold": 80
+      },
+      "failure_type": "none",
+      "final_decision": "pass",
+      "name": "rubric-cohort",
+      "passed": true,
+      "score": 100
+    },
+    "eval_set": {
+      "details": {
+        "ci_threshold": 80,
+        "ci_weight": 1,
+        "critical_failures": [],
+        "criticality_groups": {
+          "critical": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": 100
+          },
+          "diagnostic": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          },
+          "standard": {
+            "evaluator_count": 1,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": 100,
+            "passed": true,
+            "passed_count": 1,
+            "threshold": null
+          }
+        },
+        "criticality_threshold_failures": [],
+        "evaluator_gates": [
+          {
+            "applicable_rows": 2,
+            "failed_row_verdicts": false,
+            "hard_fail_below": null,
+            "inconclusive_count": 0,
+            "minimum_score": 90,
+            "name": "greeting-rubric",
+            "sample_count": 2,
+            "threshold": 80
+          }
+        ],
+        "threshold": 80
+      },
+      "failure_type": "none",
+      "final_decision": "pass",
+      "name": "paired-rubric",
+      "passed": true,
+      "score": 90
+    },
+    "evaluators": [
+      {
+        "details": {
+          "applicable_rows": 2,
+          "failed_row_verdicts": false,
+          "hard_fail_below": null,
+          "inconclusive_count": 0,
+          "minimum_score": 90,
+          "sample_count": 2,
+          "threshold": 80
+        },
+        "failure_type": "none",
+        "final_decision": "pass",
+        "name": "greeting-rubric",
+        "passed": true,
+        "score": 90
+      }
+    ],
+    "rows": {
+      "inconclusive_row_count": 0,
+      "inconclusive_rows": [],
+      "pass_rate": 100,
+      "passed": true,
+      "passed_rows": 2,
+      "row_count": 2,
+      "rows": [
+        {
+          "critical_failures": [],
+          "dataset_name": "rubric-cohort",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": true,
+              "score": 90,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": true,
+          "row_id": "r1",
+          "score": 90,
+          "total_weight": 1,
+          "unweighted_mean": 90,
+          "weighted_score": 90
+        },
+        {
+          "critical_failures": [],
+          "dataset_name": "rubric-cohort",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "greeting-rubric",
+              "passed": true,
+              "score": 90,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": true,
+          "row_id": "r2",
+          "score": 90,
+          "total_weight": 1,
+          "unweighted_mean": 90,
+          "weighted_score": 90
+        }
+      ],
+      "schema_version": "eval-row-gates-v1",
+      "threshold": 80
+    }
+  },
+  "plan": {
+    "dataset": "rubric-cohort",
+    "dataset_kind": "calibration",
+    "eval_set": "paired-rubric",
+    "evaluators": [
+      {
+        "metric_id": "llm_rubric",
+        "name": "greeting-rubric",
+        "threshold": 80
+      }
+    ],
+    "prompt_id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+    "provider_id": "echo",
+    "rows": [
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "r1"
+      },
+      {
+        "evaluators": [
+          "greeting-rubric"
+        ],
+        "row_id": "r2"
+      }
+    ],
+    "schema": "open-evals-promptfoo-import-plan-v1",
+    "source_sha256": "2db4902cc33d1a0db3b4744d77b0134679edd5a024d6849cb419c91d89f28e07",
+    "threshold": 80
+  },
+  "plan_fingerprint": "9a73200558d0f81265047cb1ea5a65ba1de8aa4bb25f7e033ba6c50a9a30dfda",
+  "results": [
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "rubric-cohort",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "r1",
+      "value": 90
+    },
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "calibration",
+      "dataset_name": "rubric-cohort",
+      "evaluator_name": "greeting-rubric",
+      "evidence_view_fingerprint": null,
+      "metric_id": "llm_rubric",
+      "metric_implementation_id": "promptfoo:llm-rubric",
+      "metric_implementation_version": 2,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "r2",
+      "value": 90
+    }
+  ],
+  "schema": "open-evals-promptfoo-import-report-v1",
+  "uncovered_rows": [],
+  "unusable_metrics": []
+}

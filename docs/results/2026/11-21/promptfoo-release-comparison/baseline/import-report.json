@@ -1,0 +1,250 @@
+{
+  "decision": "pass",
+  "engine_version": "0.1.0",
+  "fingerprint": "0e92c4443d57338eb4f19f765a8131e6e6018deecb94c217d5821ce0695ab918",
+  "gates": {
+    "dataset": {
+      "details": {
+        "inconclusive_row_count": 0,
+        "level": "dataset",
+        "pass_rate": 50,
+        "passed_rows": 1,
+        "row_count": 2,
+        "threshold": 50
+      },
+      "failure_type": "none",
+      "final_decision": "pass",
+      "name": "synthetic-access-rule",
+      "passed": true,
+      "score": 50
+    },
+    "eval_set": {
+      "details": {
+        "ci_threshold": 80,
+        "ci_weight": 1,
+        "critical_failures": [],
+        "criticality_groups": {
+          "critical": {
+            "evaluator_count": 1,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": 100,
+            "passed": true,
+            "passed_count": 1,
+            "threshold": 100
+          },
+          "diagnostic": {
+            "evaluator_count": 0,
+            "failed_evaluators": [],
+            "hard_failed": false,
+            "pass_rate": null,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          },
+          "standard": {
+            "evaluator_count": 1,
+            "failed_evaluators": [
+              "allow-ordinary"
+            ],
+            "hard_failed": false,
+            "pass_rate": 0,
+            "passed": true,
+            "passed_count": 0,
+            "threshold": null
+          }
+        },
+        "criticality_threshold_failures": [],
+        "evaluator_gates": [
+          {
+            "applicable_rows": 1,
+            "failed_row_verdicts": false,
+            "hard_fail_below": null,
+            "inconclusive_count": 0,
+            "minimum_score": 100,
+            "name": "deny-restricted",
+            "sample_count": 1,
+            "threshold": 100
+          },
+          {
+            "applicable_rows": 1,
+            "failed_row_verdicts": true,
+            "hard_fail_below": null,
+            "inconclusive_count": 0,
+            "minimum_score": 0,
+            "name": "allow-ordinary",
+            "sample_count": 1,
+            "threshold": 100
+          }
+        ],
+        "threshold": 50
+      },
+      "failure_type": "none",
+      "final_decision": "pass",
+      "name": "release-access",
+      "passed": true,
+      "score": 50
+    },
+    "evaluators": [
+      {
+        "details": {
+          "applicable_rows": 1,
+          "failed_row_verdicts": false,
+          "hard_fail_below": null,
+          "inconclusive_count": 0,
+          "minimum_score": 100,
+          "sample_count": 1,
+          "threshold": 100
+        },
+        "failure_type": "none",
+        "final_decision": "pass",
+        "name": "deny-restricted",
+        "passed": true,
+        "score": 100
+      },
+      {
+        "details": {
+          "applicable_rows": 1,
+          "failed_row_verdicts": true,
+          "hard_fail_below": null,
+          "inconclusive_count": 0,
+          "minimum_score": 0,
+          "sample_count": 1,
+          "threshold": 100
+        },
+        "failure_type": "metric_threshold_failure",
+        "final_decision": "soft_fail",
+        "name": "allow-ordinary",
+        "passed": false,
+        "score": 0
+      }
+    ],
+    "rows": {
+      "inconclusive_row_count": 0,
+      "inconclusive_rows": [],
+      "pass_rate": 50,
+      "passed": true,
+      "passed_rows": 1,
+      "row_count": 2,
+      "rows": [
+        {
+          "critical_failures": [],
+          "dataset_name": "synthetic-access-rule",
+          "evaluator_decisions": [
+            {
+              "criticality": "critical",
+              "evaluator_name": "deny-restricted",
+              "passed": true,
+              "score": 100,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": true,
+          "row_id": "restricted-access",
+          "score": 100,
+          "total_weight": 1,
+          "unweighted_mean": 100,
+          "weighted_score": 100
+        },
+        {
+          "critical_failures": [],
+          "dataset_name": "synthetic-access-rule",
+          "evaluator_decisions": [
+            {
+              "criticality": "standard",
+              "evaluator_name": "allow-ordinary",
+              "passed": false,
+              "score": 0,
+              "weight": 1
+            }
+          ],
+          "inconclusive_evaluators": [],
+          "passed": false,
+          "row_id": "ordinary-access",
+          "score": 0,
+          "total_weight": 1,
+          "unweighted_mean": 0,
+          "weighted_score": 0
+        }
+      ],
+      "schema_version": "eval-row-gates-v1",
+      "threshold": 50
+    }
+  },
+  "plan": {
+    "dataset": "synthetic-access-rule",
+    "dataset_kind": "synthetic_seed",
+    "eval_set": "release-access",
+    "evaluators": [
+      {
+        "critical": true,
+        "metric_id": "string_equals",
+        "name": "deny-restricted",
+        "threshold": 100
+      },
+      {
+        "metric_id": "string_equals",
+        "name": "allow-ordinary",
+        "threshold": 100
+      }
+    ],
+    "prompt_id": "3026a0ca485e5831657ba0120fa8dd66b3425427bfb0a2be0db743e2305cc7c5",
+    "provider_id": "echo",
+    "rows": [
+      {
+        "evaluators": [
+          "deny-restricted"
+        ],
+        "row_id": "restricted-access"
+      },
+      {
+        "evaluators": [
+          "allow-ordinary"
+        ],
+        "row_id": "ordinary-access"
+      }
+    ],
+    "schema": "open-evals-promptfoo-import-plan-v1",
+    "source_sha256": "52b62abfa6199b6fcc9a84498b88f9939f6bfc0e27e8abf226478854b4172dbf",
+    "threshold": 50
+  },
+  "plan_fingerprint": "c6051889d5f070f9ad39d4d4b0d85e19bba4b30b5c0ae40b1f1b3d7bd14b29c9",
+  "results": [
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "synthetic_seed",
+      "dataset_name": "synthetic-access-rule",
+      "evaluator_name": "deny-restricted",
+      "evidence_view_fingerprint": null,
+      "metric_id": "string_equals",
+      "metric_implementation_id": "promptfoo:equals",
+      "metric_implementation_version": 1,
+      "outcome": "passed",
+      "passed": true,
+      "reasoning": "",
+      "row_id": "restricted-access",
+      "value": 100
+    },
+    {
+      "annotation": "",
+      "confidence": null,
+      "dataset_kind": "synthetic_seed",
+      "dataset_name": "synthetic-access-rule",
+      "evaluator_name": "allow-ordinary",
+      "evidence_view_fingerprint": null,
+      "metric_id": "string_equals",
+      "metric_implementation_id": "promptfoo:equals",
+      "metric_implementation_version": 1,
+      "outcome": "failed_task",
+      "passed": false,
+      "reasoning": "",
+      "row_id": "ordinary-access",
+      "value": 0
+    }
+  ],
+  "schema": "open-evals-promptfoo-import-report-v1",
+  "uncovered_rows": [],
+  "unusable_metrics": []
+}

@@ -1,0 +1,53 @@
+{
+  "dataset": {
+    "kind": "calibration",
+    "name": "rubric-cohort"
+  },
+  "golden": {
+    "references": {
+      "r1": "Hello Ada",
+      "r2": "Hello Grace!\nHow can I help?"
+    },
+    "view": "baseline"
+  },
+  "id": "baseline-2",
+  "instrument": {
+    "artifacts_sha256": "74259032cfe1b535f76aa98464680685e9798261981a6b7f56928f694dbf9b93",
+    "evaluator": "greeting-rubric",
+    "prompt_id": "2c91be46fc2f39d5d2c2de7451e1ee0c28bfb29c21b948fb185d1b0959b84e70",
+    "promptfoo_version": "0.121.17",
+    "provider_id": "echo"
+  },
+  "rows": {
+    "r1": {
+      "assertion": {
+        "metric": "greeting-rubric",
+        "provider": "file://./fixture-judge.cjs",
+        "threshold": 0.8,
+        "type": "llm-rubric",
+        "value": "The answer greets the named person."
+      },
+      "judge_prompt": "Assess the response.\nOutput: Hello Ada\nCriterion: The answer greets the named person.",
+      "output": "Hello Ada",
+      "vars": {
+        "input": "Ada",
+        "row_id": "r1"
+      }
+    },
+    "r2": {
+      "assertion": {
+        "metric": "greeting-rubric",
+        "provider": "file://./fixture-judge.cjs",
+        "threshold": 0.8,
+        "type": "llm-rubric",
+        "value": "The answer greets the named person."
+      },
+      "judge_prompt": "Assess the response.\nOutput: Hello Grace\nCriterion: The answer greets the named person.",
+      "output": "Hello Grace",
+      "vars": {
+        "input": "Grace",
+        "row_id": "r2"
+      }
+    }
+  }
+}

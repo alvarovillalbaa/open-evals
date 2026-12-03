@@ -1300,7 +1300,7 @@ requires-dist = [
     { name = "optuna", marker = "extra == 'search'", specifier = ">=4.0.0" },
     { name = "pydantic", specifier = ">=2.12.0" },
     { name = "pytest", specifier = ">=8.4.0" },
-    { name = "smac", marker = "extra == 'smac'", specifier = ">=2.3.0" },
+    { name = "smac", marker = "extra == 'smac'", specifier = "==2.4.1" },
 ]
 provides-extras = ["gepa", "dspy", "search", "smac", "test"]
 
@@ -2097,7 +2097,7 @@ wheels = [
 
 [[package]]
 name = "smac"
-version = "2.4.0"
+version = "2.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "configspace" },
@@ -2113,9 +2113,7 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
 ]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/01/3f/1154b649c899f134006b8fb1e79e1a7cccafde7e2ee6b6064023773c4dab/smac-2.4.0-py3-none-any.whl", hash = "sha256:670fb21b812f2130fc5b07d31a9da51821685c5edcccacc9720a199291273b2c", size = 278108, upload-time = "2026-04-22T19:25:23.114Z" },
-]
+sdist = { url = "https://files.pythonhosted.org/packages/7e/ba/520ea583255c99402ce86914ee4749410dd44ccb01c5e73b81cadb84decf/smac-2.4.1.tar.gz", hash = "sha256:7e60f4914ffe92dea7559990f08205a180924f6bac3384e97452df1870a3995d", size = 172851, upload-time = "2026-09-10T15:12:24.139Z" }
 
 [[package]]
 name = "sniffio"

@@ -1,0 +1,27 @@
+{
+  "fingerprint": "441e0b295bd94151a7f3ba618ef83cae0ca43bda582fe7112d4fee608e2c5356",
+  "protocol": {
+    "check": "golden",
+    "dataset_sha256": "2effd9c3d63a79576c3a851e090ccfc5d96f868614a9472418b748c46c98be7a",
+    "instruments": {
+      "baseline": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817",
+      "candidate": "0cebe98cf3dafe69b22af42ce99c6200628631eedb991e0c60b8745fc58f3817"
+    },
+    "rows": {
+      "r1": "6168ef34c69505e6839de5de3d0fda18f2bc252954c2ff603a95dfb3cf0954cb",
+      "r2": "f0c481ed2b36cdc047e8b4363e9edf2d27e50364ba1ce8844890464868be93e1"
+    },
+    "runs": [
+      {
+        "baseline": "baseline-1",
+        "candidate": "candidate-1"
+      },
+      {
+        "baseline": "baseline-2",
+        "candidate": "candidate-2"
+      }
+    ],
+    "schema": "open-evals-paired-calibration-promptfoo-golden-protocol-v1",
+    "threshold": 5
+  }
+}
