@@ -7,6 +7,7 @@ also resolves relative paths inside this directory.
 
 ```sh
 python3 scripts/check.py
+python3 -B -m unittest discover -s tests/unit -t .
 python3 -m personal_evals --help
 python3 -m personal_evals validate examples/suite.json
 mkdir -p artifacts

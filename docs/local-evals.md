@@ -10,7 +10,11 @@ revisions.
 | --- | --- | --- |
 | [computer-use-qa](https://github.com/alvarovillalbaa/computer-use-qa/tree/611a0c303ec7eeeffadb9a22c89500165282fa6a) | [Browser QA](../tools/browser-qa/README.md) | `pnpm test:browser-qa` |
 | [realtime-qa](https://github.com/alvarovillalbaa/realtime-qa/tree/e081341eaf80ba35f706c973457d6678be4f6aac) | [Phone QA](../tools/phone-qa/README.md) | `pnpm test:phone-qa` after installing its locked dependencies |
-| [my-evals](https://github.com/alvarovillalbaa/my-evals/tree/82d43d2c61941299d6d5e94a0442cce64e5f333f) | [Personal Evals](../tools/personal-evals/README.md) | `python3 tools/personal-evals/scripts/check.py` for syntax, imports and document links |
+| [my-evals](https://github.com/alvarovillalbaa/my-evals/tree/82d43d2c61941299d6d5e94a0442cce64e5f333f) | [Personal Evals](../tools/personal-evals/README.md) | `python3 tools/personal-evals/scripts/check.py` for static checks, then `pnpm test:personal-evals` for offline unit tests |
+
+Use Python 3.12 or newer and Git for Personal Evals. The unit tests use authored
+tasks, disposable repositories and simulated transports. They do not execute
+Harbor tasks or publish results. Live integration needs separate evidence.
 
 ## Cutover checklist
 
