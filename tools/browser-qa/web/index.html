@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browser QA</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Browser QA</h1>
+    <form id="run">
+      <label for="url">Staging URL</label>
+      <input id="url" type="url" required placeholder="https://staging.example.com">
+      <label for="discover">New paths to explore</label>
+      <div class="actions"><select id="discover"><option value="0">Replay only</option><option>1</option><option>2</option><option selected>3</option></select><button type="submit" id="execute">Run QA</button><button type="button" id="stop" hidden>Stop run</button><button type="button" id="load">Open suite</button></div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <ul id="results" aria-label="Latest run results"></ul>
+    <section><h2>Trajectories</h2><div id="suite"></div></section>
+  </main>
+</body>
+</html>
