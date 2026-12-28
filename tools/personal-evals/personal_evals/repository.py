@@ -223,6 +223,8 @@ def _git(repo, arguments, maximum):
                 _fail("repository_git_timeout")
         finished = True
         if returncode != 0:
+            if b"unknown option: --no-lazy-fetch" in buffers["stderr"]:
+                _fail("repository_git_upgrade_required")
             _fail("repository_git_failed")
         return bytes(buffers["stdout"])
     except (OSError, ValueError):
@@ -247,7 +249,10 @@ def capture_repository(repo: Path, revision: str, paths: list[str], *, label: st
             _fail("repository_path_invalid")
     except (OSError, RuntimeError, TypeError, ValueError):
         _fail("repository_path_invalid")
-    metadata = _git(root, ["rev-parse", "--show-object-format=storage", "--is-bare-repository", "--is-inside-work-tree", "--show-prefix"], 4096).splitlines()
+    metadata = _git(root, ["rev-parse", "--output-object-format=storage", "--show-object-format=storage",
+                           "--is-bare-repository", "--is-inside-work-tree", "--show-prefix"], 4096).splitlines()
+    if b"--output-object-format=storage" in metadata or b"--show-object-format=storage" in metadata:
+        _fail("repository_git_upgrade_required")
     if (len(metadata) != 4 or metadata[0] not in (b"sha1", b"sha256") or metadata[3] != b""
             or (metadata[1:3] not in ([b"true", b"false"], [b"false", b"true"]))):
         _fail("repository_root_required")

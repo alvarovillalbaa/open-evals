@@ -88,6 +88,20 @@ class HarborImportTests(unittest.TestCase):
     def imported(self):
         return import_job(self.bundle, self.plan, self.job)
 
+    def test_partial_copy_cannot_drop_declared_trials(self):
+        self.write(self.job / "result.json", {"id": self.job_id, "n_total_trials": 2})
+        with self.assertRaisesRegex(UserError, "harbor_job_trial_count_mismatch"):
+            self.imported()
+
+    def test_each_root_lock_covers_only_one_trial(self):
+        other = copy.deepcopy(self.result)
+        other["id"] = str(uuid4())
+        different = copy.deepcopy(self.lock)
+        different["task"]["version"] = "unused-root-lock"
+        self.persist(results=[self.result, other], locks=[self.lock, different])
+        self.write(self.job / "trial-1" / "lock.json", self.lock)
+        self.assertIn("lock_invalid", self.imported()["trials"][1]["reasons"])
+
     def test_valid_trial_binds_seal_plan_and_real_harbor_result_shape(self):
         run = self.imported()
         row = run["trials"][0]

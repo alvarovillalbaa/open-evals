@@ -5,6 +5,11 @@ plus Git for explicitly selected committed files. Run these commands from
 `tools/personal-evals/`. The repository root shortcut `pnpm evals:personal`
 also resolves relative paths inside this directory.
 
+Snapshots need Git with `git --no-lazy-fetch` and
+`git rev-parse --output-object-format=storage`. If a snapshot returns
+`repository_git_upgrade_required`, upgrade the Git executable on your PATH.
+The CLI keeps lazy fetching disabled for these offline reads.
+
 ```sh
 python3 scripts/check.py
 python3 -B -m unittest discover -s tests/unit -t .

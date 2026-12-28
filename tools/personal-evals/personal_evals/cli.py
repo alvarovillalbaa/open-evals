@@ -84,6 +84,11 @@ def parser():
     return root
 
 
+def _require_output_outside_bundle(bundle, output):
+    if output.resolve().is_relative_to(bundle.resolve(strict=True)):
+        raise UserError("output_inside_bundle")
+
+
 def main(argv=None):
     try:
         args = parser().parse_args(argv)
@@ -101,9 +106,7 @@ def main(argv=None):
         elif args.command == "generation-accept":
             result = accept_draft(args.draft, args.out, reviewed=args.reviewed)
         elif args.command == "delivery-plan":
-            bundle_root, output_path = args.bundle.resolve(strict=True), args.out.resolve()
-            if output_path == bundle_root or bundle_root in output_path.parents:
-                raise UserError("output_inside_bundle")
+            _require_output_outside_bundle(args.bundle, args.out)
             plan = build_delivery_plan(args.bundle, read_json(args.intent), publication_consent=args.confirm_sharing)
             write_delivery_plan(plan, args.out)
             result = {"planId": plan["planId"], "bundleId": plan["bundleId"], "repository": plan["target"]["repository"],
@@ -123,6 +126,8 @@ def main(argv=None):
             manifest = write_bundle(args.suite, args.out)
             result = {"bundleId": manifest["bundleId"], "tasks": len(manifest["tasks"])}
         else:
+            if args.command in ("plan", "import", "compare"):
+                _require_output_outside_bundle(args.bundle, args.out)
             manifest = verify_bundle(args.bundle)
             if args.command == "verify":
                 result = {"bundleId": manifest["bundleId"], "tasks": len(manifest["tasks"]), "verified": True}

@@ -1,5 +1,6 @@
 """Read a restricted, pinned Harbor job without executing tasks or following logs."""
 
+from collections import Counter
 from datetime import datetime
 import math
 import os
@@ -325,8 +326,11 @@ def _trial(result, lock, result_hash, lock_hash, manifest, plan, job_id, root_lo
     else:
         if not _profile(lock, plan, lock=True):
             reasons.add("workload_override")
-        if digest(lock) not in root_locks:
+        lock_id = digest(lock)
+        if not root_locks[lock_id]:
             reasons.add("lock_invalid")
+        else:
+            root_locks[lock_id] -= 1
         if task is not None and not _task_lock(lock, task):
             reasons.add("task_provenance_mismatch")
     verifier = result.get("verifier_result")
@@ -372,7 +376,7 @@ def import_job(bundle: Path, plan: dict, job: Path) -> dict:
                 or type(root_lock["retry"].get("max_retries")) is not int or root_lock["retry"]["max_retries"] != 0
                 or not isinstance(root_lock.get("trials"), list) or len(root_lock["trials"]) > MAX_TRIALS):
             raise UserError("harbor_job_provenance_invalid")
-        root_locks = {digest(lock) for lock in root_lock["trials"] if isinstance(lock, dict)}
+        root_locks = Counter(digest(lock) for lock in root_lock["trials"] if isinstance(lock, dict))
         with os.scandir(directory) as entries:
             children = []
             for entry in entries:
@@ -382,6 +386,8 @@ def import_job(bundle: Path, plan: dict, job: Path) -> dict:
                     children.append(entry.name)
                     if len(children) > MAX_TRIALS:
                         raise UserError("harbor_too_many_trials")
+        if len(children) != root_result["n_total_trials"] or len(root_lock["trials"]) > len(children):
+            raise UserError("harbor_job_trial_count_mismatch")
         trials, identities = [], set()
         for child in sorted(children):
             trial_dir = None
