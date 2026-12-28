@@ -1,0 +1,18 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; background: #f6f4ef; color: #192724; }
+* { box-sizing: border-box; }
+main { width: min(880px, calc(100% - 2rem)); margin: 3rem auto; }
+h1 { font: 500 clamp(2.7rem, 9vw, 6rem)/1 Georgia, serif; letter-spacing: -.06em; margin: .4rem 0 2rem; }
+h2 { font: 500 1.8rem Georgia, serif; }
+form, article { background: #fffdf7; border: 1px solid #d9d9ca; border-radius: 16px; padding: 1.25rem; }
+label { display: block; font-weight: 650; margin-bottom: .35rem; }
+input, textarea, select, button { font: inherit; border: 1px solid #b9bfb4; border-radius: 8px; padding: .65rem .85rem; }
+input, textarea { width: 100%; margin-bottom: 1rem; }
+textarea { min-height: 6rem; margin-top: .8rem; font: .83rem/1.6 ui-monospace, monospace; }
+button { cursor: pointer; }
+button[type=submit], form button:not([type]) { background: #254a38; border-color: #254a38; color: #fff; }
+:focus-visible { outline: 3px solid #aa591c; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+article { margin: .7rem 0; }
+article h3 { margin: 0; font-size: 1rem; }
+article small { color: #445f4e; }
+#status { min-height: 1.5rem; }

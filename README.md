@@ -4,7 +4,7 @@
 > **Project family:** [AI Research & Evaluation](https://github.com/alvarovillalbaa#ai-research-and-evaluation) · **Area:** Evaluation platform
 <!-- project-family:end -->
 
-Last updated: 2026-11-10
+Last updated: 2026-12-21
 
 `open-evals` is an MIT-licensed, provider-independent platform for two product functions:
 
@@ -44,6 +44,18 @@ Open `http://127.0.0.1:3216`. The product opens at **Evals**. The same two-area
 navigation is available on desktop and narrow screens: Evals contains the
 catalogue, Runs and SDK connection; Improve contains Instructions and Campaigns.
 Old benchmark/scenario URLs redirect to the corresponding Evals sections.
+
+## Local Evals tools
+
+| Command | Scope |
+| --- | --- |
+| `pnpm evals:browser` | [Browser QA](tools/browser-qa/README.md) discovers and replays accessible journeys on approved test origins. |
+| `pnpm evals:phone` | [Phone QA](tools/phone-qa/README.md) tests consenting destinations through Twilio. Replay still makes a call. |
+| `pnpm evals:personal --help` | [Personal Evals](tools/personal-evals/README.md) seals portable tasks and compares imported Harbor evidence. Relative paths start in `tools/personal-evals/`. |
+
+Read the linked setup before launching a tool. Each has independent dependencies and
+private local state. The [migration guide](docs/local-evals.md) covers verification,
+existing suites, unresolved calls and the scope of integration with the platform.
 
 ## Hosted Setup
 

@@ -1,0 +1,19 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; background: #f3f6fa; color: #17283b; }
+* { box-sizing: border-box; }
+main { width: min(800px, calc(100% - 2rem)); margin: 3rem auto; }
+h1 { margin: 0 0 1.75rem; font-size: clamp(2.8rem, 10vw, 5rem); line-height: 1; letter-spacing: -.065em; }
+h2 { font-size: 1.25rem; margin-top: 1.6rem; }
+form, article { background: white; border: 1px solid #cdd9e6; border-radius: 14px; padding: 1.1rem; }
+label { display: block; font-weight: 650; }
+input, select, button, textarea { font: inherit; border: 1px solid #bcccdc; padding: .55rem .7rem; border-radius: 8px; }
+input[type=tel], input[type=text], textarea { width: 100%; margin: .5rem 0 1rem; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+#custom-check { margin-top: .85rem; }
+.consent { margin: .9rem 0; }
+button { background: #eaf0f8; cursor: pointer; }
+#run { background: #164282; color: white; border-color: #164282; }
+article { margin-bottom: .65rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+p#status { min-height: 1.5rem; color: #24446e; }
+textarea { font: .83rem/1.5 ui-monospace, monospace; }
+:focus-visible { outline: 3px solid #155da6; outline-offset: 2px; }
