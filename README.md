@@ -268,3 +268,5 @@ See [the matching contract and current qualification boundary](docs/evaluator-ma
 Its [66-case result](docs/results/2026/11-12/evaluator-matching.md) retains the
 separate core, real PostgreSQL and Chromium sources, all earlier failures and
 the final successful build/cleanup. Hosted activation remains pending.
+
+[References](REFERENCES.md) · [Sources](SOURCES.md) · [Evidence limits](GAPS.md)
