@@ -1,0 +1,55 @@
+{
+  "schema": "open-evals-engine-plan-v1",
+  "dataset": "literal-text-controls",
+  "dataset_kind": "synthetic_seed",
+  "eval_set": "literal-text",
+  "threshold": 100,
+  "evaluators": [
+    {"name": "exact", "metric_id": "text_equals", "threshold": 100},
+    {"name": "substring", "metric_id": "text_contains", "threshold": 100}
+  ],
+  "rows": [
+    {
+      "row_id": "exact",
+      "input": "Return the status label.",
+      "output": "confirmed",
+      "expected": "confirmed"
+    },
+    {
+      "row_id": "substring",
+      "input": "Write a sentence containing the status label.",
+      "output": "Arrival confirmed today.",
+      "expected": "confirmed"
+    },
+    {
+      "row_id": "case",
+      "input": "Return the status label in lowercase.",
+      "output": "Confirmed",
+      "expected": "confirmed"
+    },
+    {
+      "row_id": "whitespace",
+      "input": "Return the status label without padding.",
+      "output": "confirmed ",
+      "expected": "confirmed"
+    },
+    {
+      "row_id": "unicode",
+      "input": "Return the label with a precomposed accent.",
+      "output": "cafe\u0301",
+      "expected": "caf\u00e9"
+    },
+    {
+      "row_id": "literal",
+      "input": "Return the identifier with its punctuation.",
+      "output": "Item A.1 is ready.",
+      "expected": "A.1"
+    },
+    {
+      "row_id": "regex-lookalike",
+      "input": "Return the identifier with its punctuation.",
+      "output": "Item AB1 is ready.",
+      "expected": "A.1"
+    }
+  ]
+}

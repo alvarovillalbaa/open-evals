@@ -1,0 +1,16 @@
+{
+  "schema": "open-evals-engine-batched-plan-v1",
+  "dataset": "synthetic-json-replies",
+  "dataset_kind": "synthetic_seed",
+  "eval_set": "json-schema-readiness",
+  "threshold": 90,
+  "stop_policy": { "batch_size": 2, "warmup_rows": 2 },
+  "evaluators": [{ "name": "valid-json", "metric_id": "json_valid", "threshold": 100 }],
+  "rows": [
+    { "row_id": "reply-1", "input": "Return the status as JSON", "output": "status: ok" },
+    { "row_id": "reply-2", "input": "Return the arrival as JSON", "output": "{\"arrival\": true}" },
+    { "row_id": "reply-3", "input": "Return a record count", "output": "{\"records\": 2}" },
+    { "row_id": "reply-4", "input": "Return an empty list", "output": "[]" },
+    { "row_id": "reply-5", "input": "Return a success flag", "output": "{\"success\": true}" }
+  ]
+}

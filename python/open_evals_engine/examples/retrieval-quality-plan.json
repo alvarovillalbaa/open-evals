@@ -1,0 +1,38 @@
+{
+  "schema": "open-evals-engine-plan-v1",
+  "dataset": "synthetic-retrieval",
+  "dataset_kind": "synthetic_seed",
+  "eval_set": "retrieval-quality",
+  "threshold": 80,
+  "evaluators": [
+    {
+      "name": "distinct-results",
+      "metric_id": "retrieval_duplicate_rate",
+      "threshold": 100
+    },
+    {
+      "name": "current-documents",
+      "metric_id": "retrieval_freshness",
+      "threshold": 100,
+      "params": {
+        "document_dates": "$metadata.document_dates",
+        "as_of": "2026-11-25",
+        "max_age_days": 30
+      }
+    }
+  ],
+  "rows": [
+    {
+      "row_id": "retrieval-1",
+      "input": "Find the current expense policy",
+      "output": "The ranking includes the current and archived policies.",
+      "metadata": {
+        "retrieved_documents": ["current-policy", "current-policy", "archived-policy"],
+        "document_dates": {
+          "current-policy": "2026-10-26",
+          "archived-policy": "2026-10-25"
+        }
+      }
+    }
+  ]
+}

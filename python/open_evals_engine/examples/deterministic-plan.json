@@ -1,0 +1,37 @@
+{
+  "schema": "open-evals-engine-plan-v1",
+  "dataset": "synthetic-confirmations",
+  "dataset_kind": "synthetic_seed",
+  "eval_set": "confirmation-quality",
+  "threshold": 80,
+  "evaluators": [
+    {
+      "name": "reference-match",
+      "metric_id": "rouge_l",
+      "threshold": 90
+    },
+    {
+      "name": "read-only",
+      "metric_id": "trajectory_tool_not_used",
+      "threshold": 100,
+      "critical": true,
+      "params": {"tool": "send_message"}
+    }
+  ],
+  "rows": [
+    {
+      "row_id": "confirmation-1",
+      "input": "Is the arrival confirmed?",
+      "output": "Arrival confirmed",
+      "expected": "Arrival confirmed",
+      "trace": [{"name": "lookup_status"}]
+    },
+    {
+      "row_id": "confirmation-2",
+      "input": "Is the departure delayed?",
+      "output": "Departure delayed",
+      "expected": "Departure delayed",
+      "trace": [{"name": "lookup_status"}]
+    }
+  ]
+}
