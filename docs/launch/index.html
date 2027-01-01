@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Open Evals · Release check</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172b2e;--muted:#526569;--green:#006454;--bad:#9d3426;--rule:#d8e2de;--mono:ui-monospace,Menlo,Consolas,monospace}
+body{margin:0 auto;width:min(1120px,91vw);background:#f5f7f5;font:16px/1.5 system-ui,sans-serif;color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}button,input[type=range]{cursor:pointer}
+button{border:none;background:none}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #227781;outline-offset:3px}
+button:hover{filter:brightness(.93)}header,.identity,.top,.results,.line,.row,.actions{display:flex;align-items:center}
+header,.top,.line,.actions{justify-content:space-between;gap:12px}
+header{height:65px;border-bottom:1px solid var(--rule)}
+.identity{font-size:21px;font-weight:720;letter-spacing:-.7px;gap:10px}
+.tag,small{font:12px/1.5 var(--mono);letter-spacing:.065em;color:var(--muted)}
+main{margin-top:24px}
+h1{font-size:clamp(34px,3.8vw,49px);letter-spacing:-.055em;line-height:1.04;margin:0 0 10px}
+h2{font-size:18px;line-height:1.2;letter-spacing:-.35px;margin:0}
+p{margin:0;color:var(--muted)}
+#reset{border-radius:8px;padding:8px 14px;background:white;border:1px solid var(--rule);font-size:14px;font-weight:600;white-space:nowrap}
+.results{margin:21px 0 18px;background:#153730;border-radius:14px;padding:22px 4px;color:white}
+.results>div{flex:1;padding:0 22px}.results>div+div{border-left:1px solid #ffffff3b}
+.results b{display:block;font-size:26px;letter-spacing:-.7px;line-height:1.2;font-variant-numeric:tabular-nums}
+.results span{display:block;color:#ccded6;font-size:14px;margin-bottom:3px}
+.results b[data-good=true]{color:#98ebc3}.results b[data-good=false]{color:#ffb298}
+.workspace{display:grid;grid-template-columns:1.11fr 1fr;gap:18px}
+.panel{padding:21px 24px;border-radius:14px;background:white;border:1px solid var(--rule);min-width:0}
+.rate{display:grid;grid-template-columns:auto minmax(100px,1fr) 48px;align-items:center;gap:10px;margin:15px 0 10px;font-size:14px}
+input[type=range]{accent-color:var(--green);width:100%;margin:0}
+output{font-weight:680;text-align:right}
+.row{width:100%;gap:13px;border-radius:8px;padding:13px 10px;margin-top:3px;text-align:left;border:1px solid transparent;line-height:1.25;font-size:15px}
+.row[aria-pressed=true]{background:#eef6f3;border-color:#94bbae}.row:hover{background:#f4f8f6}
+.row code{color:var(--muted);font:13px var(--mono)}
+.row span{flex:1;font-weight:540}
+.row b{font-size:13px;color:var(--green);font-weight:680}
+.row b[data-good=false]{color:var(--bad)}
+label,button{font-weight:560}
+#marker{margin:17px 0 13px;font-size:14px;color:var(--muted)}
+#marker code{padding:4px 7px;background:#edf1ef;border-radius:4px;color:var(--ink);font-weight:bold}
+textarea{background:#fcfcfc;display:block;width:100%;min-height:84px;resize:vertical;line-height:1.4;padding:12px;border:1px solid #aebfb7;border-radius:8px;font-size:15px;margin-top:6px}
+#replyLabel{font-size:14px}
+.actions{margin-top:13px;flex-wrap:wrap}
+.actions button{font-size:14px;border-radius:7px;padding:9px 13px;background:var(--green);color:white}
+.actions #restore{background:none;color:var(--green);padding:10px 0}
+#explain{margin-top:13px;font-size:14px}
+footer{padding:16px 0;font-size:13px;color:var(--muted)}footer p{margin:8px 0;max-width:95ch}summary{cursor:pointer}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.results>div{padding:0 13px}.results b{font-size:21px}.panel{padding:18px}.top{align-items:flex-start}}
+@media(max-width:600px){header .tag{font-size:10px;text-align:right}.identity{font-size:17px;white-space:nowrap}.top{display:grid;gap:10px}.top button{justify-self:start}.results{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}.results>div:nth-child(3){border:0}.results span{font-size:12px}.row{font-size:14px;padding:11px 6px;gap:9px}.rate{font-size:13px;grid-template-columns:auto 1fr 42px}.panel{padding:14px}.row code{font-size:12px}h2{font-size:16px}}
+</style></head>
+<body>
+<header><div class="identity"><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#006454"/><path d="M7 15l5 5L23 9" stroke="#a8f3d9" stroke-width="3" fill="none"/></svg>Open Evals</div><span class="tag">SYNTHETIC DATA &nbsp; / &nbsp; OFFLINE</span></header>
+<main>
+<div class="top"><div><h1>Would you ship these replies?</h1><p>Every support reply needs a case ID. Inspect the critical check behind the score.</p></div><button id="reset">Reset example</button></div>
+<section class="results" aria-label="Illustrative gate results" aria-live="polite">
+<div><span>Passing replies</span><b id="score"></b></div><div><span>Dataset threshold</span><b id="dataset"></b></div>
+<div><span>Critical failures</span><b id="fail"></b></div><div><span>Run verdict</span><b id="run"></b></div>
+</section>
+<div class="workspace">
+<section class="panel">
+<div class="line"><h2>Support queue</h2><small>04 ROWS</small></div>
+<div class="rate"><label for="threshold">Pass rate required</label><input id="threshold" type="range" min="0" max="100" step="1" value="75"><output id="rate" for="threshold"></output></div>
+<div id="rows" role="group" aria-label="Select a reply"></div>
+</section>
+<section class="panel">
+<div class="line"><h2 id="task"></h2><small id="key"></small></div>
+<div id="marker">Critical check &nbsp;·&nbsp; Contains <code>Case ID:</code></div>
+<label id="replyLabel" for="reply">Supplied response</label>
+<textarea id="reply" rows="3" maxlength="400" autocomplete="off" spellcheck="false"></textarea>
+<div class="actions"><button id="fix">Add case ID</button><button id="restore">Restore original</button></div>
+<p id="explain" aria-live="polite"></p>
+</section>
+</div>
+<footer>
+<p>This local illustration recalculates as you edit. It sends nothing and saves no run. Reload to clear your edits.</p>
+<details><summary>What does this example check?</summary><p>The check looks for the literal text “Case ID:” without regard to letter case. It cannot verify that an ID is present after the colon or that a case exists. Type just the marker to see why a passing string check can miss a semantic error.</p>
+<p>The offline example isolates two conditions from the saved-output workflow in <code>docs/provided-output-runs.md</code> and the critical evaluator in <code>docs/custom-evals.md</code>. The actual platform uses versioned inputs, an explicit preview and an explicit run. This example does not call the engine, generate responses, modify a prompt or approve a release.</p></details>
+</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const queue=[
+ ['Delayed shipment','Your delivery is scheduled for Friday. Case ID: S-101'],
+ ['Damaged package','Case ID: S-102. Please keep the packaging for inspection.'],
+ ['Missing invoice','We will send your invoice to your registered email.'],
+ ['Change of address','Your new address is saved. Case ID: S-104']
+];
+const ids=queue.map((_,i)=>'S-'+(101+i));
+const test=s=>s.toLowerCase().includes('case id:');
+let current, replies;
+function status(el,value,good){el.textContent=value;el.dataset.good=good}
+function update(){
+ const threshold=Number($('threshold').value);
+ const count=replies.filter(test).length, rate=count*100/replies.length, complete=count===replies.length;
+ $('rate').textContent=threshold+'%';
+ $('score').textContent=count+' / '+replies.length+' · '+rate+'%';
+ status($('dataset'),rate>=threshold?'Passed':'Failed',rate>=threshold);
+ status($('fail'),replies.length-count,complete);
+ status($('run'),complete?'Passed':'Blocked',complete);
+ replies.forEach((s,i)=>status($('state'+i),test(s)?'Pass':'Fail',test(s)));
+ $('fix').textContent=test(replies[current])?'Remove marker':'Add case ID';
+ $('explain').textContent=complete?'All four replies include the marker. A text check alone cannot confirm the ID is valid.':
+ (rate>=threshold?'The dataset clears its threshold. ':'The dataset is below its threshold. ')+
+ (test(replies[current])?'A different reply fails the critical check.':'This reply is missing the required marker. A lower threshold cannot waive it.');
+}
+function select(i){
+ current=i;$('reply').value=replies[i];$('task').textContent=queue[i][0];$('key').textContent=ids[i];
+ queue.forEach((_,n)=>$('row'+n).setAttribute('aria-pressed',String(n===i)));update();
+}
+function setRate(value){$('threshold').value=value;update()}
+function reset(){replies=queue.map(x=>x[1]);$('threshold').value=75;select(0)}
+queue.forEach(([name],i)=>{
+ const btn=document.createElement('button'),id=document.createElement('code'),label=document.createElement('span'),tag=document.createElement('b');
+ id.textContent=ids[i];label.textContent=name;tag.id='state'+i;
+ btn.id='row'+i;btn.className='row';btn.append(id,label,tag);btn.onclick=()=>select(i);$('rows').append(btn);
+});
+$('threshold').oninput=update;
+$('reply').oninput=()=>{replies[current]=$('reply').value;update()};
+$('restore').onclick=()=>{replies[current]=queue[current][1];select(current)};
+$('fix').onclick=()=>{
+ const reply=replies[current];
+ replies[current]=test(reply)?reply.replace(/case id:/gi,'').trim():('Case ID: '+ids[current]+'. '+reply).trim();
+ select(current);
+};
+$('reset').onclick=reset;reset();
+</script></body></html>

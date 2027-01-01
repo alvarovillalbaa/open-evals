@@ -6,6 +6,22 @@
 
 Last updated: 2026-12-21
 
+**Three out of four replies passed. Can you ship?** Inspect a critical failure, revise one reply and see the release decision change.
+
+[![Four synthetic support replies and a critical rule that blocks a run despite a passing dataset score](docs/launch/preview.png)](docs/launch/index.html)
+
+**[Open the offline demo](docs/launch/index.html)** · [Watch the 30-second walkthrough](docs/launch/demo.mp4) · [Five use cases](docs/launch/use-cases.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+
+On GitHub, use **Download raw file** on the demo and open the saved HTML in a browser. No sign-in, API key or server required. The interactive example scores invented replies in memory. It runs independently of the app and saves no evaluation records.
+
+**Run the full app** from the repository root with Node.js, Corepack enabled for pnpm and Docker Compose running. Use a fresh local environment. Setup applies migrations and seed data, so check that `DATABASE_URL` and local environment files do not point to a shared database. Then visit [Evals](http://127.0.0.1:3216).
+
+```sh
+corepack prepare pnpm@10.14.0 --activate && pnpm install && pnpm setup:local && pnpm dev
+```
+
+---
+
 `open-evals` is an MIT-licensed, provider-independent platform for two product functions:
 
 1. Evals
